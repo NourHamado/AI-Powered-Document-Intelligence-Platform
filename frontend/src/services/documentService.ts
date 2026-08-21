@@ -1,62 +1,88 @@
+import { request } from "./api";
 import type { Document } from "../types/document";
 
-const documents: Document[] = [
-  {
-    id: "doc-001",
-    name: "Project Requirements.pdf",
-    type: "PDF",
-    size: 2450000,
-    uploadedAt: "2026-08-15",
-    status: "processed",
-    pages: 12,
-    summary:
-      "Project requirements and technical specifications for the document intelligence platform.",
-  },
-  {
-    id: "doc-002",
-    name: "Software Architecture.pdf",
-    type: "PDF",
-    size: 3800000,
-    uploadedAt: "2026-08-14",
-    status: "processed",
-    pages: 24,
-    summary:
-      "System architecture, services, database design, and deployment strategy.",
-  },
-  {
-    id: "doc-003",
-    name: "Meeting Notes.docx",
-    type: "DOCX",
-    size: 1200000,
-    uploadedAt: "2026-08-12",
-    status: "processed",
-    pages: 6,
-    summary:
-      "Notes and action items from the latest engineering team meeting.",
-  },
-  {
-    id: "doc-004",
-    name: "Research Paper.pdf",
-    type: "PDF",
-    size: 5200000,
-    uploadedAt: "2026-08-10",
-    status: "processing",
-    pages: 31,
-    summary:
-      "Research paper currently being analyzed by the document processing pipeline.",
-  },
-];
+interface ApiDocument {
+  id: string;
+  filename: string;
+  fileUrl: string | null;
+  status: string;
+  fileSize: number;
+  createdAt: string;
+  updatedAt: string;
+}
 
-export async function getDocuments(): Promise<Document[]> {
-  await new Promise((resolve) => setTimeout(resolve, 300));
+interface ApiResponse<T> {
+  success: boolean;
+  data: T;
+}
 
-  return documents;
+function mapDocument(
+  document: ApiDocument
+): Document {
+  return {
+    id: document.id,
+    name: document.filename,
+    type: "PDF",
+    size: document.fileSize,
+    uploadedAt: document.createdAt,
+    status:
+      document.status === "processed" ||
+      document.status === "processing" ||
+      document.status === "failed"
+        ? document.status
+        : "processing",
+    pages: 0,
+    summary: "",
+  };
+}
+
+export async function getDocuments() {
+  const response =
+    await request<ApiResponse<ApiDocument[]>>(
+      "/api/documents"
+    );
+
+  return response.data.map(mapDocument);
 }
 
 export async function getDocumentById(
   id: string
-): Promise<Document | undefined> {
-  await new Promise((resolve) => setTimeout(resolve, 200));
+) {
+  const response =
+    await request<ApiResponse<ApiDocument>>(
+      `/api/documents/${id}`
+    );
 
-  return documents.find((document) => document.id === id);
+  return mapDocument(response.data);
+}
+
+export async function createDocument(
+  filename: string,
+  fileSize: number
+) {
+  const response =
+    await request<ApiResponse<ApiDocument>>(
+      "/api/documents",
+      {
+        method: "POST",
+
+        body: JSON.stringify({
+          filename,
+          fileSize,
+        }),
+      }
+    );
+
+  return mapDocument(response.data);
+}
+
+export async function deleteDocument(
+  id: string
+) {
+  await request(
+    `/api/documents/${id}`,
+    {
+      method: "DELETE",
+    }
+  );
 }

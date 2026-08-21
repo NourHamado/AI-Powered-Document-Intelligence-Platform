@@ -1,13 +1,18 @@
 import {
-  BrowserRouter,
-  Navigate,
-  Route,
   Routes,
+  Route,
+  Navigate,
 } from "react-router-dom";
 
+import ProtectedRoute from "./components/ProtectedRoute";
 import AppLayout from "./layouts/AppLayout";
 
 import Login from "./pages/Login";
+import Signup from "./pages/Signup";
+import ForgotPassword from "./pages/ForgotPassword";
+import ConfirmPassword from "./pages/ConfirmPassword";
+import VerifyEmail from "./pages/VerifyEmail";
+
 import Dashboard from "./pages/Dashboard";
 import Documents from "./pages/Documents";
 import DocumentDetails from "./pages/DocumentDetails";
@@ -16,13 +21,41 @@ import Settings from "./pages/Settings";
 
 function App() {
   return (
-    <BrowserRouter>
-      <Routes>
-        <Route
-          path="/login"
-          element={<Login />}
-        />
+    <Routes>
+      {/* =========================
+          PUBLIC ROUTES
+         ========================= */}
 
+      <Route
+        path="/login"
+        element={<Login />}
+      />
+
+      <Route
+        path="/signup"
+        element={<Signup />}
+      />
+
+      <Route
+        path="/verify-email"
+        element={<VerifyEmail />}
+      />
+
+      <Route
+        path="/forgot-password"
+        element={<ForgotPassword />}
+      />
+
+      <Route
+        path="/confirm-password"
+        element={<ConfirmPassword />}
+      />
+
+      {/* =========================
+          PROTECTED ROUTES
+         ========================= */}
+
+      <Route element={<ProtectedRoute />}>
         <Route element={<AppLayout />}>
           <Route
             path="/dashboard"
@@ -49,28 +82,22 @@ function App() {
             element={<Settings />}
           />
         </Route>
+      </Route>
 
-        <Route
-          path="/"
-          element={
-            <Navigate
-              to="/dashboard"
-              replace
-            />
-          }
-        />
+      {/* =========================
+          DEFAULT ROUTE
+         ========================= */}
 
-        <Route
-          path="*"
-          element={
-            <Navigate
-              to="/dashboard"
-              replace
-            />
-          }
-        />
-      </Routes>
-    </BrowserRouter>
+      <Route
+        path="*"
+        element={
+          <Navigate
+            to="/dashboard"
+            replace
+          />
+        }
+      />
+    </Routes>
   );
 }
 

@@ -1,4 +1,5 @@
 import { prisma } from "../config/database.js";
+import { randomUUID } from "crypto";
 
 import type {
   CreateDocumentInput,
@@ -27,12 +28,14 @@ export async function getDocumentById(
       id,
       userId,
     },
+
     include: {
       chunks: {
         orderBy: {
           chunkIndex: "asc",
         },
       },
+
       aiInteractions: {
         orderBy: {
           createdAt: "desc",
@@ -43,15 +46,20 @@ export async function getDocumentById(
 }
 
 export async function createDocument(
+  userId: string,
   input: CreateDocumentInput
 ) {
+  const s3Key =
+    `documents/${userId}/${randomUUID()}-${input.filename}`;
+
   return prisma.document.create({
     data: {
-      userId: input.userId,
+      userId,
       filename: input.filename,
       fileSize: input.fileSize,
       fileUrl: input.fileUrl,
-      status: "uploaded",
+      s3Key,
+      status: "UPLOADED",
     },
   });
 }
@@ -60,12 +68,13 @@ export async function deleteDocument(
   id: string,
   userId: string
 ) {
-  const document = await prisma.document.findFirst({
-    where: {
-      id,
-      userId,
-    },
-  });
+  const document =
+    await prisma.document.findFirst({
+      where: {
+        id,
+        userId,
+      },
+    });
 
   if (!document) {
     return false;
@@ -84,12 +93,13 @@ export async function processDocument(
   id: string,
   userId: string
 ) {
-  const document = await prisma.document.findFirst({
-    where: {
-      id,
-      userId,
-    },
-  });
+  const document =
+    await prisma.document.findFirst({
+      where: {
+        id,
+        userId,
+      },
+    });
 
   if (!document) {
     return undefined;
@@ -99,8 +109,9 @@ export async function processDocument(
     where: {
       id: document.id,
     },
+
     data: {
-      status: "processing",
+      status: "PROCESSING",
     },
   });
 }
@@ -114,6 +125,7 @@ export async function getDocumentStatus(
       id,
       userId,
     },
+
     select: {
       id: true,
       status: true,
@@ -126,19 +138,16 @@ export async function summarizeDocument(
   id: string,
   userId: string
 ) {
-  const document = await prisma.document.findFirst({
-    where: {
-      id,
-      userId,
-    },
-  });
+  const document =
+    await prisma.document.findFirst({
+      where: {
+        id,
+        userId,
+      },
+    });
 
   if (!document) {
     return undefined;
-  }
-
-  if (document.status !== "processed") {
-    return document;
   }
 
   return document;
@@ -146,14 +155,16 @@ export async function summarizeDocument(
 
 export async function answerDocumentQuestion(
   documentId: string,
-  input: AskQuestionInput
+  userId: string,
+  question: string
 ) {
-  const document = await prisma.document.findFirst({
-    where: {
-      id: documentId,
-      userId: input.userId,
-    },
-  });
+  const document =
+    await prisma.document.findFirst({
+      where: {
+        id: documentId,
+        userId,
+      },
+    });
 
   if (!document) {
     return null;
@@ -161,17 +172,14 @@ export async function answerDocumentQuestion(
 
   const answer =
     `This is currently a placeholder answer for "${document.filename}". ` +
-    `The RAG question-answering system will be implemented in a later phase.`;
+    `The RAG question-answering system will be implemented later.`;
 
-  const interaction =
-    await prisma.aiInteraction.create({
-      data: {
-        documentId: document.id,
-        userId: input.userId,
-        question: input.question,
-        answer,
-      },
-    });
-
-  return interaction;
+  return prisma.aiInteraction.create({
+    data: {
+      documentId: document.id,
+      userId,
+      question,
+      answer,
+    },
+  });
 }

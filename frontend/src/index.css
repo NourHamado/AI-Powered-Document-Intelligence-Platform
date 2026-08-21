@@ -204,6 +204,20 @@ a {
   gap: 18px;
 }
 
+.header-link-button {
+  color: #374151;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.header-link-button:hover {
+  color: #111827;
+}
+
+.header-logout {
+  padding: 8px 12px;
+}
+
 .icon-button {
   border: 0;
   background: transparent;
@@ -915,6 +929,15 @@ a {
 
   .header-actions .icon-button {
     display: none;
+  }
+
+  .header-link-button {
+    display: none;
+  }
+
+  .header-logout {
+    padding: 7px 10px;
+    font-size: 12px;
   }
 
   .page-content {

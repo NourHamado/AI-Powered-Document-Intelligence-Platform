@@ -5,7 +5,6 @@ export type DocumentStatus =
   | "failed";
 
 export interface CreateDocumentInput {
-  userId: string;
   filename: string;
   fileSize: number;
   fileUrl?: string;

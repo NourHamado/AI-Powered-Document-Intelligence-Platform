@@ -9,6 +9,7 @@ async function main() {
     },
     update: {},
     create: {
+      cognitoSub: "demo-cognito-sub",
       email: "demo@example.com",
       name: "Demo User",
     },

@@ -1,68 +1,109 @@
+import { useState } from "react";
 import type { FormEvent } from "react";
-import { useNavigate } from "react-router-dom";
+
+import {
+  Link,
+  useNavigate,
+} from "react-router-dom";
+
+import { useAuth } from "../context/AuthContext";
 
 export default function Login() {
-  const navigate = useNavigate();
+  const navigate =
+    useNavigate();
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  const {
+    loginUser,
+  } = useAuth();
+
+  const [email, setEmail] =
+    useState("");
+
+  const [password, setPassword] =
+    useState("");
+
+  const [error, setError] =
+    useState("");
+
+  const [loading, setLoading] =
+    useState(false);
+
+  async function handleSubmit(
+    event: FormEvent
+  ) {
     event.preventDefault();
 
-    navigate("/dashboard");
+    setError("");
+    setLoading(true);
+
+    try {
+      await loginUser(
+        email,
+        password
+      );
+
+      navigate("/dashboard");
+    } catch (error) {
+      setError(
+        error instanceof Error
+          ? error.message
+          : "Login failed."
+      );
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (
-    <div className="login-page">
-      <div className="login-card">
-        <div className="login-brand">
-          <div className="logo-icon">D</div>
+    <div>
+      <h1>Login</h1>
 
-          <h1>DocMind</h1>
+      {error && (
+        <p>{error}</p>
+      )}
 
-          <p>
-            AI-powered document intelligence
-          </p>
-        </div>
+      <form
+        onSubmit={handleSubmit}
+      >
+        <input
+          type="email"
+          placeholder="Email"
+          value={email}
+          onChange={(event) =>
+            setEmail(event.target.value)
+          }
+          required
+        />
 
-        <form onSubmit={handleSubmit}>
-          <div className="form-group">
-            <label htmlFor="email">
-              Email
-            </label>
+        <input
+          type="password"
+          placeholder="Password"
+          value={password}
+          onChange={(event) =>
+            setPassword(event.target.value)
+          }
+          required
+        />
 
-            <input
-              id="email"
-              type="email"
-              placeholder="you@example.com"
-              required
-            />
-          </div>
+        <button
+          type="submit"
+          disabled={loading}
+        >
+          {loading
+            ? "Logging in..."
+            : "Login"}
+        </button>
+      </form>
 
-          <div className="form-group">
-            <label htmlFor="password">
-              Password
-            </label>
+      <Link to="/signup">
+        Create an account
+      </Link>
 
-            <input
-              id="password"
-              type="password"
-              placeholder="••••••••"
-              required
-            />
-          </div>
+      <br />
 
-          <button
-            type="submit"
-            className="primary-button full-width"
-          >
-            Sign in
-          </button>
-        </form>
-
-        <p className="login-note">
-          Demo authentication — real authentication
-          will be added later.
-        </p>
-      </div>
+      <Link to="/forgot-password">
+        Forgot password?
+      </Link>
     </div>
   );
 }

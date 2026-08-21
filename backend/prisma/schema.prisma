@@ -8,32 +8,32 @@ datasource db {
 }
 
 model User {
-  id        String   @id @default(uuid())
-  email     String   @unique
-  name      String
-  createdAt DateTime @default(now()) @map("created_at")
+  id         String   @id @default(uuid())
+  cognitoSub String   @unique @map("cognito_sub")
+  email      String   @unique
+  name       String
+  createdAt  DateTime @default(now()) @map("created_at")
 
-  documents Document[]
-
+  documents      Document[]
   aiInteractions AiInteraction[]
 
   @@map("users")
 }
 
 model Document {
-  id        String   @id @default(uuid())
-  userId    String   @map("user_id")
-  filename  String
-  fileUrl   String?  @map("file_url")
-  status    String   @default("uploaded")
-  fileSize  Int      @map("file_size")
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
+  id            String         @id @default(uuid())
+  userId        String         @map("user_id")
+  filename      String
+  fileUrl       String?        @map("file_url")
+  s3Key         String         @unique @map("s3_key")
+  status        DocumentStatus @default(UPLOADING)
+  fileSize      Int?           @map("file_size")
+  extractedText String?        @map("extracted_text")
+  createdAt     DateTime       @default(now()) @map("created_at")
+  updatedAt     DateTime       @updatedAt @map("updated_at")
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  chunks DocumentChunk[]
-
+  user          User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  chunks        DocumentChunk[]
   aiInteractions AiInteraction[]
 
   @@index([userId])
@@ -41,10 +41,10 @@ model Document {
 }
 
 model DocumentChunk {
-  id         String @id @default(uuid())
-  documentId String @map("document_id")
+  id         String   @id @default(uuid())
+  documentId String   @map("document_id")
   content    String
-  chunkIndex Int    @map("chunk_index")
+  chunkIndex Int      @map("chunk_index")
 
   document Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
 
@@ -62,10 +62,17 @@ model AiInteraction {
   createdAt  DateTime @default(now()) @map("created_at")
 
   document Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
-
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([documentId])
   @@index([userId])
   @@map("ai_interactions")
+}
+
+enum DocumentStatus {
+  UPLOADING
+  UPLOADED
+  PROCESSING
+  PROCESSED
+  FAILED
 }

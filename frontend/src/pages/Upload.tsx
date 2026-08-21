@@ -1,107 +1,161 @@
 import { useState } from "react";
 import type { ChangeEvent } from "react";
-import { Link } from "react-router-dom";
+
+import {
+  createUpload,
+  uploadToS3,
+} from "../services/api";
+
+import {
+  useNavigate,
+} from "react-router-dom";
 
 export default function Upload() {
-  const [fileName, setFileName] = useState("");
+  const navigate =
+    useNavigate();
+
+  const [file, setFile] =
+    useState<File | null>(null);
+
+  const [uploading, setUploading] =
+    useState(false);
+
+  const [error, setError] =
+    useState("");
+
+  const [progress, setProgress] =
+    useState("");
 
   function handleFileChange(
     event: ChangeEvent<HTMLInputElement>
   ) {
-    const file = event.target.files?.[0];
+    const selectedFile =
+      event.target.files?.[0];
 
-    if (file) {
-      setFileName(file.name);
+    if (!selectedFile) {
+      return;
+    }
+
+    if (
+      selectedFile.type !==
+      "application/pdf"
+    ) {
+      setError(
+        "Only PDF files are supported."
+      );
+
+      setFile(null);
+
+      return;
+    }
+
+    setError("");
+    setFile(selectedFile);
+  }
+
+  async function handleUpload() {
+    if (!file) {
+      setError(
+        "Please select a PDF file."
+      );
+
+      return;
+    }
+
+    try {
+      setUploading(true);
+      setError("");
+
+      setProgress(
+        "Creating upload..."
+      );
+
+      const response =
+        await createUpload(
+          file.name,
+          file.type,
+          file.size
+        );
+
+      setProgress(
+        "Uploading to S3..."
+      );
+
+      await uploadToS3(
+        response.data.uploadUrl,
+        file
+      );
+
+      setProgress(
+        "Upload complete."
+      );
+
+      navigate(
+        `/documents/${response.data.documentId}`
+      );
+    } catch (error) {
+      console.error(error);
+
+      setError(
+        error instanceof Error
+          ? error.message
+          : "Upload failed."
+      );
+    } finally {
+      setUploading(false);
     }
   }
 
   return (
     <div>
-      <div className="page-heading">
+      <h1>
+        Upload Document
+      </h1>
+
+      {error && (
+        <p>{error}</p>
+      )}
+
+      <input
+        type="file"
+        accept="application/pdf"
+        onChange={
+          handleFileChange
+        }
+        disabled={uploading}
+      />
+
+      {file && (
         <div>
-          <p className="eyebrow">Documents</p>
-
-          <h1>Upload document</h1>
-
           <p>
-            Upload a document for AI-powered analysis.
-          </p>
-        </div>
-      </div>
-
-      <div className="upload-container">
-        <label className="upload-zone">
-          <div className="upload-icon">
-            ↑
-          </div>
-
-          <h2>
-            Drag and drop your document
-          </h2>
-
-          <p>
-            or click to browse from your computer
+            {file.name}
           </p>
 
-          <span>
-            PDF, DOCX, TXT · Maximum 25 MB
-          </span>
-
-          <input
-            type="file"
-            accept=".pdf,.docx,.txt"
-            onChange={handleFileChange}
-          />
-        </label>
-
-        {fileName && (
-          <div className="selected-file">
-            <div>
-              <strong>{fileName}</strong>
-
-              <p>
-                Ready to upload
-              </p>
-            </div>
-
-            <button
-              className="primary-button"
-              onClick={() => alert("Demo upload")}
-            >
-              Upload
-            </button>
-          </div>
-        )}
-
-        <div className="upload-info">
-          <h3>What happens after upload?</h3>
-
-          <ol>
-            <li>
-              Your document is securely stored.
-            </li>
-
-            <li>
-              The document is processed and analyzed.
-            </li>
-
-            <li>
-              AI extracts useful information.
-            </li>
-
-            <li>
-              You can ask questions about the document.
-            </li>
-          </ol>
+          <p>
+            {(
+              file.size /
+              1024 /
+              1024
+            ).toFixed(2)}{" "}
+            MB
+          </p>
         </div>
-      </div>
+      )}
 
-      <Link
-        to="/documents"
-        className="back-link"
+      {progress && (
+        <p>{progress}</p>
+      )}
+
+      <button
+        onClick={handleUpload}
+        disabled={
+          !file || uploading
+        }
       >
-        ← Back to documents
-      </Link>
+        {uploading
+          ? "Uploading..."
+          : "Upload PDF"}
+      </button>
     </div>
   );
 }

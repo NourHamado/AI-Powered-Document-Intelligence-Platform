@@ -12,13 +12,13 @@ import {
 } from "../services/documentService.js";
 
 export async function getDocuments(
-  req: Request,
+  _req: Request,
   res: Response
 ) {
-  const userId = req.body.userId;
+  const user = res.locals.user;
 
   const documents =
-    await getAllDocuments(userId);
+    await getAllDocuments(user.id);
 
   res.status(200).json({
     success: true,
@@ -27,14 +27,18 @@ export async function getDocuments(
 }
 
 export async function getDocument(
-  req: Request<{ id: string }>,
+  req: Request,
   res: Response
 ) {
-  const { id } = req.params;
-  const userId = req.body.userId;
+  const user = res.locals.user;
+
+  const { id } = req.params as { id: string };
 
   const document =
-    await getDocumentById(id, userId);
+    await getDocumentById(
+      id,
+      user.id
+    );
 
   if (!document) {
     res.status(404).json({
@@ -55,34 +59,36 @@ export async function createDocumentHandler(
   req: Request,
   res: Response
 ) {
+  const user = res.locals.user;
+
   const {
-    userId,
     filename,
     fileSize,
     fileUrl,
   } = req.body;
 
   if (
-    !userId ||
     !filename ||
     typeof fileSize !== "number"
   ) {
     res.status(400).json({
       success: false,
       message:
-        "userId, filename, and fileSize are required.",
+        "filename and fileSize are required.",
     });
 
     return;
   }
 
   const document =
-    await createDocument({
-      userId,
-      filename,
-      fileSize,
-      fileUrl,
-    });
+    await createDocument(
+      user.id,
+      {
+        filename,
+        fileSize,
+        fileUrl,
+      }
+    );
 
   res.status(201).json({
     success: true,
@@ -91,14 +97,18 @@ export async function createDocumentHandler(
 }
 
 export async function deleteDocumentHandler(
-  req: Request<{ id: string }>,
+  req: Request,
   res: Response
 ) {
-  const { id } = req.params;
-  const userId = req.body.userId;
+  const user = res.locals.user;
+
+  const { id } = req.params as { id: string };
 
   const deleted =
-    await deleteDocument(id, userId);
+    await deleteDocument(
+      id,
+      user.id
+    );
 
   if (!deleted) {
     res.status(404).json({
@@ -113,14 +123,18 @@ export async function deleteDocumentHandler(
 }
 
 export async function processDocumentHandler(
-  req: Request<{ id: string }>,
+  req: Request,
   res: Response
 ) {
-  const { id } = req.params;
-  const userId = req.body.userId;
+  const user = res.locals.user;
+
+  const { id } = req.params as { id: string };
 
   const document =
-    await processDocument(id, userId);
+    await processDocument(
+      id,
+      user.id
+    );
 
   if (!document) {
     res.status(404).json({
@@ -140,14 +154,18 @@ export async function processDocumentHandler(
 }
 
 export async function getDocumentStatusHandler(
-  req: Request<{ id: string }>,
+  req: Request,
   res: Response
 ) {
-  const { id } = req.params;
-  const userId = req.body.userId;
+  const user = res.locals.user;
+
+  const { id } = req.params as { id: string };
 
   const document =
-    await getDocumentStatus(id, userId);
+    await getDocumentStatus(
+      id,
+      user.id
+    );
 
   if (!document) {
     res.status(404).json({
@@ -165,14 +183,18 @@ export async function getDocumentStatusHandler(
 }
 
 export async function summarizeDocumentHandler(
-  req: Request<{ id: string }>,
+  req: Request,
   res: Response
 ) {
-  const { id } = req.params;
-  const userId = req.body.userId;
+  const user = res.locals.user;
+
+  const { id } = req.params as { id: string };
 
   const document =
-    await summarizeDocument(id, userId);
+    await summarizeDocument(
+      id,
+      user.id
+    );
 
   if (!document) {
     res.status(404).json({
@@ -190,33 +212,29 @@ export async function summarizeDocumentHandler(
 }
 
 export async function askDocumentQuestion(
-  req: Request<{ id: string }>,
+  req: Request,
   res: Response
 ) {
-  const { id } = req.params;
+  const user = res.locals.user;
 
-  const {
-    userId,
-    question,
-  } = req.body;
+  const { question } = req.body;
 
-  if (!userId || !question) {
+  if (!question) {
     res.status(400).json({
       success: false,
-      message:
-        "userId and question are required.",
+      message: "Question is required.",
     });
 
     return;
   }
 
+  const { id } = req.params as { id: string };
+
   const interaction =
     await answerDocumentQuestion(
       id,
-      {
-        userId,
-        question,
-      }
+      user.id,
+      question
     );
 
   if (!interaction) {
