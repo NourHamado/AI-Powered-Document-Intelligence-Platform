@@ -1,7 +1,9 @@
+-- CreateEnum
+CREATE TYPE "DocumentStatus" AS ENUM ('uploaded', 'processing', 'processed', 'failed');
+
 -- CreateTable
 CREATE TABLE "users" (
     "id" TEXT NOT NULL,
-    "cognito_sub" TEXT NOT NULL,
     "email" TEXT NOT NULL,
     "name" TEXT NOT NULL,
     "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -14,9 +16,9 @@ CREATE TABLE "documents" (
     "id" TEXT NOT NULL,
     "user_id" TEXT NOT NULL,
     "filename" TEXT NOT NULL,
-    "file_url" TEXT,
-    "status" TEXT NOT NULL DEFAULT 'uploaded',
-    "file_size" INTEGER NOT NULL,
+    "file_url" TEXT NOT NULL,
+    "status" "DocumentStatus" NOT NULL DEFAULT 'uploaded',
+    "file_size" INTEGER NOT NULL DEFAULT 0,
     "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updated_at" TIMESTAMP(3) NOT NULL,
 
@@ -46,9 +48,6 @@ CREATE TABLE "ai_interactions" (
 );
 
 -- CreateIndex
-CREATE UNIQUE INDEX "users_cognito_sub_key" ON "users"("cognito_sub");
-
--- CreateIndex
 CREATE UNIQUE INDEX "users_email_key" ON "users"("email");
 
 -- CreateIndex
@@ -56,9 +55,6 @@ CREATE INDEX "documents_user_id_idx" ON "documents"("user_id");
 
 -- CreateIndex
 CREATE INDEX "document_chunks_document_id_idx" ON "document_chunks"("document_id");
-
--- CreateIndex
-CREATE UNIQUE INDEX "document_chunks_document_id_chunk_index_key" ON "document_chunks"("document_id", "chunk_index");
 
 -- CreateIndex
 CREATE INDEX "ai_interactions_document_id_idx" ON "ai_interactions"("document_id");

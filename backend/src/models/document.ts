@@ -4,13 +4,12 @@ export type DocumentStatus =
   | "processed"
   | "failed";
 
-export interface CreateDocumentInput {
+export interface Document {
+  id: string;
   filename: string;
+  fileUrl: string;
   fileSize: number;
-  fileUrl?: string;
-}
-
-export interface AskQuestionInput {
-  userId: string;
-  question: string;
+  status: DocumentStatus;
+  createdAt: string;
+  updatedAt: string;
 }

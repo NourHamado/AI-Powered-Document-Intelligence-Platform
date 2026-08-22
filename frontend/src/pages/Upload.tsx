@@ -1,14 +1,16 @@
-import { useState } from "react";
+import type { FormEvent } from "react";
 import type { ChangeEvent } from "react";
+import { useState } from "react";
+
 
 import {
-  createUpload,
-  uploadToS3,
-} from "../services/api";
-
-import {
+  Link,
   useNavigate,
 } from "react-router-dom";
+
+import {
+  uploadDocument,
+} from "../services/documentService";
 
 export default function Upload() {
   const navigate =
@@ -17,22 +19,26 @@ export default function Upload() {
   const [file, setFile] =
     useState<File | null>(null);
 
-  const [uploading, setUploading] =
+  const [isUploading, setIsUploading] =
     useState(false);
 
   const [error, setError] =
     useState("");
 
-  const [progress, setProgress] =
+  const [success, setSuccess] =
     useState("");
 
-  function handleFileChange(
+  const handleFileChange = (
     event: ChangeEvent<HTMLInputElement>
-  ) {
+  ) => {
     const selectedFile =
       event.target.files?.[0];
 
+    setError("");
+    setSuccess("");
+
     if (!selectedFile) {
+      setFile(null);
       return;
     }
 
@@ -41,19 +47,41 @@ export default function Upload() {
       "application/pdf"
     ) {
       setError(
-        "Only PDF files are supported."
+        "Please select a PDF file."
       );
 
       setFile(null);
 
+      event.target.value = "";
+
       return;
     }
 
-    setError("");
-    setFile(selectedFile);
-  }
+    if (
+      selectedFile.size >
+      10 * 1024 * 1024
+    ) {
+      setError(
+        "The PDF must be 10 MB or smaller."
+      );
 
-  async function handleUpload() {
+      setFile(null);
+
+      event.target.value = "";
+
+      return;
+    }
+
+    setFile(
+      selectedFile
+    );
+  };
+
+  const handleSubmit = async (
+    event: FormEvent<HTMLFormElement>
+  ) => {
+    event.preventDefault();
+
     if (!file) {
       setError(
         "Please select a PDF file."
@@ -63,99 +91,131 @@ export default function Upload() {
     }
 
     try {
-      setUploading(true);
+      setIsUploading(true);
       setError("");
+      setSuccess("");
 
-      setProgress(
-        "Creating upload..."
-      );
-
-      const response =
-        await createUpload(
-          file.name,
-          file.type,
-          file.size
+      const document =
+        await uploadDocument(
+          file
         );
 
-      setProgress(
-        "Uploading to S3..."
-      );
-
-      await uploadToS3(
-        response.data.uploadUrl,
-        file
-      );
-
-      setProgress(
-        "Upload complete."
+      setSuccess(
+        "Document uploaded successfully."
       );
 
       navigate(
-        `/documents/${response.data.documentId}`
+        `/documents/${document.id}`
       );
     } catch (error) {
-      console.error(error);
-
       setError(
         error instanceof Error
           ? error.message
-          : "Upload failed."
+          : "Unable to upload document."
       );
     } finally {
-      setUploading(false);
+      setIsUploading(false);
     }
-  }
+  };
 
   return (
-    <div>
-      <h1>
-        Upload Document
-      </h1>
-
-      {error && (
-        <p>{error}</p>
-      )}
-
-      <input
-        type="file"
-        accept="application/pdf"
-        onChange={
-          handleFileChange
-        }
-        disabled={uploading}
-      />
-
-      {file && (
+    <main className="page">
+      <div className="page-header">
         <div>
-          <p>
-            {file.name}
-          </p>
+          <Link to="/documents">
+            ← Back to documents
+          </Link>
+
+          <h1>
+            Upload document
+          </h1>
 
           <p>
-            {(
-              file.size /
-              1024 /
-              1024
-            ).toFixed(2)}{" "}
-            MB
+            Upload a PDF for processing
+            and AI analysis.
           </p>
         </div>
-      )}
+      </div>
 
-      {progress && (
-        <p>{progress}</p>
-      )}
+      <div className="upload-card">
+        <form
+          onSubmit={
+            handleSubmit
+          }
+        >
+          <div className="form-group">
+            <label htmlFor="file">
+              PDF document
+            </label>
 
-      <button
-        onClick={handleUpload}
-        disabled={
-          !file || uploading
-        }
-      >
-        {uploading
-          ? "Uploading..."
-          : "Upload PDF"}
-      </button>
-    </div>
+            <input
+              id="file"
+              type="file"
+              accept="application/pdf,.pdf"
+              onChange={
+                handleFileChange
+              }
+              disabled={
+                isUploading
+              }
+            />
+
+            <p className="form-help">
+              PDF files only. Maximum
+              size: 10 MB.
+            </p>
+          </div>
+
+          {file && (
+            <div className="selected-file">
+              <strong>
+                Selected file:
+              </strong>
+
+              <span>
+                {file.name}
+              </span>
+
+              <span>
+                {(
+                  file.size /
+                  1024 /
+                  1024
+                ).toFixed(2)}{" "}
+                MB
+              </span>
+            </div>
+          )}
+
+          {error && (
+            <div
+              className="error-message"
+              role="alert"
+            >
+              {error}
+            </div>
+          )}
+
+          {success && (
+            <div className="success-message">
+              {success}
+            </div>
+          )}
+
+          <button
+            type="submit"
+            className="primary-button"
+            disabled={
+              !file ||
+              isUploading
+            }
+          >
+            {isUploading
+              ? "Uploading..."
+              : "Upload PDF"}
+          </button>
+        </form>
+      </div>
+    </main>
   );
 }

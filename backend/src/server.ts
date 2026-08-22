@@ -1,13 +1,14 @@
 import express from "express";
 import cors from "cors";
-import uploadRoutes from "./routes/uploadRoutes.js";
-import documentRoutes from "./routes/documentRoutes.js";
+import path from "path";
 
-import { env } from "./config/env.js";
-import { authenticate } from "./middleware/auth.js";
-import { notFound } from "./middleware/notFound.js";
-import { errorHandler } from "./middleware/errorHandler.js";
-import { syncUser } from "./middleware/syncUser.js";
+import { env } from "./config/env";
+import { prisma } from "./config/database";
+
+import routes from "./routes";
+
+import { notFound } from "./middleware/notFound";
+import { errorHandler } from "./middleware/errorHandler";
 
 const app = express();
 
@@ -19,48 +20,77 @@ app.use(
 
 app.use(express.json());
 
+app.use(
+  express.urlencoded({
+    extended: true,
+  })
+);
+
+app.use(
+  "/uploads",
+  express.static(
+    path.resolve(
+      process.cwd(),
+      "uploads"
+    )
+  )
+);
+
 app.get(
   "/api/health",
-  (_req, res) => {
-    res.status(200).json({
-      success: true,
-      message:
-        "Document Intelligence API is running.",
-    });
+  async (req, res) => {
+    try {
+      await prisma.$queryRaw`SELECT 1`;
+
+      res.status(200).json({
+        success: true,
+        message:
+          "Document Intelligence API is running.",
+        database: "connected",
+      });
+    } catch (error) {
+      console.error(
+        "Database health check failed:",
+        error
+      );
+
+      res.status(503).json({
+        success: false,
+        message:
+          "Database connection failed.",
+        database: "disconnected",
+      });
+    }
   }
 );
 
-app.get(
-  "/api/auth/me",
-  authenticate,
-  (req, res) => {
-    res.status(200).json({
-      success: true,
-      data: req.user,
-    });
-  }
-);
-
-app.use(
-  "/api/documents",
-  authenticate,
-  syncUser,
-  documentRoutes
-);
-
-app.use(
-  "/api/uploads",
-  authenticate,
-  syncUser,
-  uploadRoutes
-);
+app.use("/api", routes);
 
 app.use(notFound);
 
 app.use(errorHandler);
 
-app.listen(env.port, () => {
-  console.log(
-    `API server running at http://localhost:${env.port}`
-  );
-});
+const startServer = async (): Promise<void> => {
+  try {
+    await prisma.$connect();
+
+    console.log(
+      "PostgreSQL connected successfully."
+    );
+
+    app.listen(env.port, () => {
+      console.log(
+        `Server running on http://localhost:${env.port}`
+      );
+    });
+  } catch (error) {
+    console.error(
+      "Unable to connect to PostgreSQL:",
+      error
+    );
+
+    process.exit(1);
+  }
+};
+
+startServer();

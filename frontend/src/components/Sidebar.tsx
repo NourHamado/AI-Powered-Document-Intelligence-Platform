@@ -1,21 +1,21 @@
 import { NavLink } from "react-router-dom";
 
 interface SidebarProps {
-  isOpen: boolean;
-  onClose: () => void;
+  onLogout: () => void;
 }
 
 export default function Sidebar({
-  isOpen,
-  onClose,
+  onLogout,
 }: SidebarProps) {
   return (
-    <aside className={`sidebar ${isOpen ? "sidebar-open" : ""}`}>
+    <aside className="sidebar">
       <div className="sidebar-logo">
-        <div className="logo-icon">D</div>
+        <div className="logo-mark">
+          D
+        </div>
 
         <div>
-          <h2>DocMind</h2>
+          <strong>DocIntel</strong>
           <span>Document Intelligence</span>
         </div>
       </div>
@@ -26,7 +26,6 @@ export default function Sidebar({
           className={({ isActive }) =>
             isActive ? "nav-item active" : "nav-item"
           }
-          onClick={onClose}
         >
           <span>⌂</span>
           Dashboard
@@ -37,7 +36,6 @@ export default function Sidebar({
           className={({ isActive }) =>
             isActive ? "nav-item active" : "nav-item"
           }
-          onClick={onClose}
         >
           <span>▤</span>
           Documents
@@ -48,7 +46,6 @@ export default function Sidebar({
           className={({ isActive }) =>
             isActive ? "nav-item active" : "nav-item"
           }
-          onClick={onClose}
         >
           <span>↑</span>
           Upload
@@ -61,20 +58,18 @@ export default function Sidebar({
           className={({ isActive }) =>
             isActive ? "nav-item active" : "nav-item"
           }
-          onClick={onClose}
         >
           <span>⚙</span>
           Settings
         </NavLink>
 
-        <div className="sidebar-user">
-          <div className="avatar">NH</div>
-
-          <div>
-            <strong>Nour Hamado</strong>
-            <span>Developer</span>
-          </div>
-        </div>
+        <button
+          className="nav-item logout-button"
+          onClick={onLogout}
+        >
+          <span>↪</span>
+          Log out
+        </button>
       </div>
     </aside>
   );

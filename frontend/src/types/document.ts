@@ -1,15 +1,26 @@
 export type DocumentStatus =
-  | "processed"
+  | "uploaded"
   | "processing"
+  | "processed"
   | "failed";
 
 export interface Document {
   id: string;
-  name: string;
-  type: string;
-  size: number;
-  uploadedAt: string;
+  userId: string;
+  filename: string;
+  fileUrl: string;
   status: DocumentStatus;
-  pages: number;
-  summary: string;
+  fileSize: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface DocumentsResponse {
+  success: boolean;
+  data: Document[];
+}
+
+export interface DocumentResponse {
+  success: boolean;
+  data: Document;
 }

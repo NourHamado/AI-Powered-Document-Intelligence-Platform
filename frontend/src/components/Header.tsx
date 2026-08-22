@@ -1,70 +1,30 @@
-import { Link, useNavigate } from "react-router-dom";
-
-import { useAuth } from "../context/AuthContext";
+import { Link } from "react-router-dom";
 
 interface HeaderProps {
-  onMenuClick: () => void;
+  title: string;
+  description?: string;
 }
 
 export default function Header({
-  onMenuClick,
+  title,
+  description,
 }: HeaderProps) {
-  const navigate =
-    useNavigate();
-
-  const {
-    logoutUser,
-  } = useAuth();
-
-  function handleLogout() {
-    logoutUser();
-
-    navigate("/login", {
-      replace: true,
-    });
-  }
-
   return (
-    <header className="header">
-      <button
-        className="mobile-menu-button"
-        onClick={onMenuClick}
-        aria-label="Open navigation"
+    <header className="page-header">
+      <div>
+        <h1>{title}</h1>
+
+        {description && (
+          <p>{description}</p>
+        )}
+      </div>
+
+      <Link
+        to="/upload"
+        className="button button-primary"
       >
-        ☰
-      </button>
-
-      <div className="header-search">
-        <span>⌕</span>
-
-        <input
-          type="search"
-          placeholder="Search documents..."
-        />
-      </div>
-
-      <div className="header-actions">
-        <Link
-          to="/settings"
-          className="header-link-button"
-        >
-          Settings
-        </Link>
-
-        <button className="icon-button" aria-label="Notifications">
-          ♢
-        </button>
-
-        <button
-          className="danger-button header-logout"
-          onClick={handleLogout}
-          type="button"
-        >
-          Logout
-        </button>
-
-        <div className="header-avatar">NH</div>
-      </div>
+        + Upload document
+      </Link>
     </header>
   );
 }

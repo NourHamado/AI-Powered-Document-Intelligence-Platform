@@ -7,12 +7,19 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+enum DocumentStatus {
+  uploaded
+  processing
+  processed
+  failed
+}
+
 model User {
-  id         String   @id @default(uuid())
-  cognitoSub String   @unique @map("cognito_sub")
-  email      String   @unique
-  name       String
-  createdAt  DateTime @default(now()) @map("created_at")
+  id           String   @id @default(uuid())
+  email        String   @unique
+  name         String
+  passwordHash String   @map("password_hash")
+  createdAt    DateTime @default(now()) @map("created_at")
 
   documents      Document[]
   aiInteractions AiInteraction[]
@@ -21,19 +28,17 @@ model User {
 }
 
 model Document {
-  id            String         @id @default(uuid())
-  userId        String         @map("user_id")
-  filename      String
-  fileUrl       String?        @map("file_url")
-  s3Key         String         @unique @map("s3_key")
-  status        DocumentStatus @default(UPLOADING)
-  fileSize      Int?           @map("file_size")
-  extractedText String?        @map("extracted_text")
-  createdAt     DateTime       @default(now()) @map("created_at")
-  updatedAt     DateTime       @updatedAt @map("updated_at")
+  id        String         @id @default(uuid())
+  userId    String         @map("user_id")
+  filename  String
+  fileUrl   String         @map("file_url")
+  status    DocumentStatus @default(uploaded)
+  fileSize  Int            @default(0) @map("file_size")
+  createdAt DateTime       @default(now()) @map("created_at")
+  updatedAt DateTime       @updatedAt @map("updated_at")
 
-  user          User            @relation(fields: [userId], references: [id], onDelete: Cascade)
-  chunks        DocumentChunk[]
+  user           User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  chunks         DocumentChunk[]
   aiInteractions AiInteraction[]
 
   @@index([userId])
@@ -41,14 +46,13 @@ model Document {
 }
 
 model DocumentChunk {
-  id         String   @id @default(uuid())
-  documentId String   @map("document_id")
-  content    String
-  chunkIndex Int      @map("chunk_index")
+  id          String   @id @default(uuid())
+  documentId  String   @map("document_id")
+  content     String
+  chunkIndex  Int      @map("chunk_index")
 
   document Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
 
-  @@unique([documentId, chunkIndex])
   @@index([documentId])
   @@map("document_chunks")
 }
@@ -67,12 +71,4 @@ model AiInteraction {
   @@index([documentId])
   @@index([userId])
   @@map("ai_interactions")
-}
-
-enum DocumentStatus {
-  UPLOADING
-  UPLOADED
-  PROCESSING
-  PROCESSED
-  FAILED
 }

@@ -1,23 +1,35 @@
 import { PrismaClient } from "@prisma/client";
+import bcrypt from "bcryptjs";
 
 const prisma = new PrismaClient();
 
-async function main() {
-  const user = await prisma.user.upsert({
-    where: {
-      email: "demo@example.com",
-    },
-    update: {},
-    create: {
-      cognitoSub: "demo-cognito-sub",
-      email: "demo@example.com",
-      name: "Demo User",
-    },
-  });
+const main = async () => {
+  const passwordHash =
+    await bcrypt.hash(
+      "DevelopmentPassword123!",
+      12
+    );
 
-  console.log("Created demo user:");
-  console.log(user);
-}
+  const user =
+    await prisma.user.upsert({
+      where: {
+        email: "development@example.com",
+      },
+      update: {
+        passwordHash,
+      },
+      create: {
+        email: "development@example.com",
+        name: "Development User",
+        passwordHash,
+      },
+    });
+
+  console.log(
+    "Development user created:",
+    user.email
+  );
+};
 
 main()
   .catch((error) => {

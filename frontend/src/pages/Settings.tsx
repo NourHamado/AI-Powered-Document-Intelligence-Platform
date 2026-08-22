@@ -1,115 +1,120 @@
 import { useState } from "react";
+import Button from "../components/Button";
 
 export default function Settings() {
-  const [emailNotifications, setEmailNotifications] =
-    useState(true);
+  const [name, setName] =
+    useState("Demo User");
 
-  const [aiSuggestions, setAiSuggestions] =
-    useState(true);
+  const [email, setEmail] =
+    useState("demo@example.com");
+
+  const [saved, setSaved] =
+    useState(false);
+
+  function handleSubmit(
+    event: React.FormEvent<HTMLFormElement>
+  ) {
+    event.preventDefault();
+
+    setSaved(true);
+
+    setTimeout(() => {
+      setSaved(false);
+    }, 3000);
+  }
 
   return (
-    <div>
-      <div className="page-heading">
+    <div className="page">
+      <div className="page-header">
         <div>
-          <p className="eyebrow">Account</p>
-
           <h1>Settings</h1>
 
           <p>
-            Manage your account and application preferences.
+            Manage your account preferences.
           </p>
         </div>
       </div>
 
-      <div className="settings-container">
-        <section className="settings-section">
+      <section className="settings-card">
+        <div className="card-heading">
           <h2>Profile</h2>
 
-          <div className="form-group">
-            <label htmlFor="name">
-              Full name
-            </label>
+          <p>
+            Update your account information.
+          </p>
+        </div>
+
+        <form
+          className="settings-form"
+          onSubmit={handleSubmit}
+        >
+          <label>
+            Full name
 
             <input
-              id="name"
-              defaultValue="Nour Hamado"
+              type="text"
+              value={name}
+              onChange={(event) =>
+                setName(event.target.value)
+              }
             />
-          </div>
+          </label>
 
-          <div className="form-group">
-            <label htmlFor="email">
-              Email address
-            </label>
+          <label>
+            Email address
 
             <input
-              id="email"
               type="email"
-              defaultValue="nour@example.com"
+              value={email}
+              onChange={(event) =>
+                setEmail(event.target.value)
+              }
             />
+          </label>
+
+          {saved && (
+            <div className="success-message">
+              Settings saved successfully.
+            </div>
+          )}
+
+          <div>
+            <Button type="submit">
+              Save changes
+            </Button>
           </div>
+        </form>
+      </section>
 
-          <button className="primary-button">
-            Save changes
-          </button>
-        </section>
+      <section className="settings-card">
+        <div className="card-heading">
+          <h2>Security</h2>
 
-        <section className="settings-section">
-          <h2>Preferences</h2>
+          <p>
+            Manage your password and security
+            preferences.
+          </p>
+        </div>
 
-          <label className="setting-toggle">
-            <div>
-              <strong>Email notifications</strong>
+        <Button variant="secondary">
+          Change password
+        </Button>
+      </section>
 
-              <span>
-                Receive notifications about document processing.
-              </span>
-            </div>
-
-            <input
-              type="checkbox"
-              checked={emailNotifications}
-              onChange={(event) =>
-                setEmailNotifications(
-                  event.target.checked
-                )
-              }
-            />
-          </label>
-
-          <label className="setting-toggle">
-            <div>
-              <strong>AI suggestions</strong>
-
-              <span>
-                Show suggested questions for your documents.
-              </span>
-            </div>
-
-            <input
-              type="checkbox"
-              checked={aiSuggestions}
-              onChange={(event) =>
-                setAiSuggestions(
-                  event.target.checked
-                )
-              }
-            />
-          </label>
-        </section>
-
-        <section className="settings-section danger-zone">
+      <section className="settings-card danger-card">
+        <div className="card-heading">
           <h2>Danger zone</h2>
 
           <p>
-            Deleting your account permanently removes
-            your documents and account data.
+            Permanently delete your account and
+            associated documents.
           </p>
+        </div>
 
-          <button className="danger-button">
-            Delete account
-          </button>
-        </section>
-      </div>
+        <Button variant="danger">
+          Delete account
+        </Button>
+      </section>
     </div>
   );
 }

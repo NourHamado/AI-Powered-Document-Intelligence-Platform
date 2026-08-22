@@ -1,6 +1,5 @@
 export interface AuthenticatedUser {
   sub: string;
-  userId: string;
-  username?: string;
-  email?: string;
+  email: string;
+  name: string;
 }

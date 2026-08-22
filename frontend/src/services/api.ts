@@ -1,95 +1,77 @@
-import { getAccessToken } from "./authService";
-
 const API_URL =
   import.meta.env.VITE_API_URL ||
-  "http://localhost:5000";
+  "http://localhost:5000/api";
 
-async function request<T>(
+interface ApiRequestOptions
+  extends RequestInit {
+  requiresAuth?: boolean;
+}
+
+export async function apiRequest<T>(
   endpoint: string,
-  options: RequestInit = {}
+  options: ApiRequestOptions = {}
 ): Promise<T> {
-  const token =
-    await getAccessToken();
+  const {
+    requiresAuth = false,
+    headers,
+    ...fetchOptions
+  } = options;
+
+  const requestHeaders = new Headers(
+    headers
+  );
+
+  if (
+    fetchOptions.body &&
+    !(fetchOptions.body instanceof FormData)
+  ) {
+    requestHeaders.set(
+      "Content-Type",
+      "application/json"
+    );
+  }
+
+  if (requiresAuth) {
+    const token =
+      localStorage.getItem("auth_token");
+
+    if (token) {
+      requestHeaders.set(
+        "Authorization",
+        `Bearer ${token}`
+      );
+    }
+  }
 
   const response = await fetch(
     `${API_URL}${endpoint}`,
     {
-      ...options,
-
-      headers: {
-        "Content-Type": "application/json",
-
-        Authorization:
-          `Bearer ${token}`,
-
-        ...options.headers,
-      },
+      ...fetchOptions,
+      headers: requestHeaders,
     }
   );
 
-  if (!response.ok) {
-    const error =
-      await response.json().catch(
-        () => null
-      );
+  let data: unknown;
 
+  try {
+    data = await response.json();
+  } catch {
     throw new Error(
-      error?.message ||
-        "API request failed."
+      "The server returned an invalid response."
     );
   }
-
-  if (response.status === 204) {
-    return undefined as T;
-  }
-
-  return response.json();
-}
-
-export async function createUpload(
-  filename: string,
-  contentType: string,
-  fileSize: number
-) {
-  return request<{
-    success: boolean;
-    data: {
-      documentId: string;
-      uploadUrl: string;
-      s3Key: string;
-    };
-  }>("/api/uploads", {
-    method: "POST",
-    body: JSON.stringify({
-      filename,
-      contentType,
-      fileSize,
-    }),
-  });
-}
-
-export async function uploadToS3(
-  uploadUrl: string,
-  file: File
-) {
-  const response =
-    await fetch(
-      uploadUrl,
-      {
-        method: "PUT",
-        headers: {
-          "Content-Type":
-            file.type,
-        },
-        body: file,
-      }
-    );
 
   if (!response.ok) {
-    throw new Error(
-      "Failed to upload file to S3."
-    );
-  }
-}
+    const message =
+      typeof data === "object" &&
+      data !== null &&
+      "message" in data &&
+      typeof data.message === "string"
+        ? data.message
+        : "Something went wrong.";
 
-export { request };
+    throw new Error(message);
+  }
+
+  return data as T;
+}

@@ -1,98 +1,136 @@
 import {
   createContext,
-  useContext,
   useEffect,
   useState,
+  type ReactNode,
 } from "react";
 
 import {
   getCurrentUser,
-  login,
-  logout,
+  loginUser,
+  signupUser,
 } from "../services/authService";
 
-interface AuthContextValue {
-  isAuthenticated: boolean;
-  loading: boolean;
+import type {
+  AuthUser,
+} from "../types/auth";
 
-  loginUser: (
-    email: string,
-    password: string
-  ) => Promise<void>;
-
-  logoutUser: () => void;
+interface SignupData {
+  name: string;
+  email: string;
+  password: string;
 }
 
-const AuthContext =
-  createContext<
-    AuthContextValue | undefined
-  >(undefined);
+interface LoginData {
+  email: string;
+  password: string;
+}
+
+interface AuthContextValue {
+  user: AuthUser | null;
+  isAuthenticated: boolean;
+  isLoading: boolean;
+  signup: (
+    data: SignupData
+  ) => Promise<void>;
+  login: (
+    data: LoginData
+  ) => Promise<void>;
+  logout: () => void;
+}
+
+export const AuthContext =
+  createContext<AuthContextValue | undefined>(
+    undefined
+  );
+
+interface AuthProviderProps {
+  children: ReactNode;
+}
 
 export function AuthProvider({
   children,
-}: {
-  children: React.ReactNode;
-}) {
-  const [
-    isAuthenticated,
-    setIsAuthenticated,
-  ] = useState(false);
+}: AuthProviderProps) {
+  const [user, setUser] =
+    useState<AuthUser | null>(null);
 
-  const [loading, setLoading] =
+  const [isLoading, setIsLoading] =
     useState(true);
 
   useEffect(() => {
-    const user =
-      getCurrentUser();
+    const token =
+      localStorage.getItem("auth_token");
 
-    setIsAuthenticated(
-      Boolean(user)
-    );
+    if (!token) {
+      setIsLoading(false);
+      return;
+    }
 
-    setLoading(false);
+    getCurrentUser()
+      .then((response) => {
+        setUser(response.data);
+      })
+      .catch(() => {
+        localStorage.removeItem(
+          "auth_token"
+        );
+
+        setUser(null);
+      })
+      .finally(() => {
+        setIsLoading(false);
+      });
   }, []);
 
-  async function loginUser(
-    email: string,
-    password: string
-  ) {
-    await login(
-      email,
-      password
+  const signup = async (
+    data: SignupData
+  ): Promise<void> => {
+    const response =
+      await signupUser(data);
+
+    localStorage.setItem(
+      "auth_token",
+      response.data.token
     );
 
-    setIsAuthenticated(true);
-  }
+    setUser(response.data.user);
+  };
 
-  function logoutUser() {
-    logout();
+  const login = async (
+    data: LoginData
+  ): Promise<void> => {
+    const response =
+      await loginUser(data);
 
-    setIsAuthenticated(false);
-  }
+    localStorage.setItem(
+      "auth_token",
+      response.data.token
+    );
+
+    setUser(response.data.user);
+  };
+
+  const logout = (): void => {
+    localStorage.removeItem(
+      "auth_token"
+    );
+
+    setUser(null);
+  };
 
   return (
     <AuthContext.Provider
       value={{
-        isAuthenticated,
-        loading,
-        loginUser,
-        logoutUser,
+        user,
+        isAuthenticated:
+          user !== null,
+        isLoading,
+        signup,
+        login,
+        logout,
       }}
     >
       {children}
     </AuthContext.Provider>
   );
-}
-
-export function useAuth() {
-  const context =
-    useContext(AuthContext);
-
-  if (!context) {
-    throw new Error(
-      "useAuth must be used inside AuthProvider"
-    );
-  }
-
-  return context;
 }

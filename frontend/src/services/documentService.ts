@@ -1,88 +1,115 @@
-import { request } from "./api";
-import type { Document } from "../types/document";
+import { apiRequest } from "./api";
 
-interface ApiDocument {
-  id: string;
-  filename: string;
-  fileUrl: string | null;
-  status: string;
-  fileSize: number;
-  createdAt: string;
-  updatedAt: string;
+import type {
+  Document,
+  DocumentsResponse,
+  DocumentResponse,
+} from "../types/document";
+
+export interface DocumentStats {
+  total: number;
+  uploaded: number;
+  processing: number;
+  processed: number;
+  failed: number;
 }
 
-interface ApiResponse<T> {
-  success: boolean;
-  data: T;
-}
-
-function mapDocument(
-  document: ApiDocument
-): Document {
-  return {
-    id: document.id,
-    name: document.filename,
-    type: "PDF",
-    size: document.fileSize,
-    uploadedAt: document.createdAt,
-    status:
-      document.status === "processed" ||
-      document.status === "processing" ||
-      document.status === "failed"
-        ? document.status
-        : "processing",
-    pages: 0,
-    summary: "",
-  };
-}
-
-export async function getDocuments() {
+export async function getDocuments(): Promise<Document[]> {
   const response =
-    await request<ApiResponse<ApiDocument[]>>(
-      "/api/documents"
+    await apiRequest<DocumentsResponse>(
+      "/documents",
+      {
+        method: "GET",
+        requiresAuth: true,
+      }
     );
 
-  return response.data.map(mapDocument);
+  return response.data;
 }
 
 export async function getDocumentById(
   id: string
-) {
+): Promise<Document> {
   const response =
-    await request<ApiResponse<ApiDocument>>(
-      `/api/documents/${id}`
-    );
-
-  return mapDocument(response.data);
-}
-
-export async function createDocument(
-  filename: string,
-  fileSize: number
-) {
-  const response =
-    await request<ApiResponse<ApiDocument>>(
-      "/api/documents",
+    await apiRequest<DocumentResponse>(
+      `/documents/${id}`,
       {
-        method: "POST",
-
-        body: JSON.stringify({
-          filename,
-          fileSize,
-        }),
+        method: "GET",
+        requiresAuth: true,
       }
     );
 
-  return mapDocument(response.data);
+  return response.data;
+}
+
+export async function uploadDocument(
+  file: File
+): Promise<Document> {
+  const formData =
+    new FormData();
+
+  formData.append(
+    "file",
+    file
+  );
+
+  const response =
+    await apiRequest<DocumentResponse>(
+      "/documents",
+      {
+        method: "POST",
+        body: formData,
+        requiresAuth: true,
+      }
+    );
+
+  return response.data;
 }
 
 export async function deleteDocument(
   id: string
-) {
-  await request(
-    `/api/documents/${id}`,
+): Promise<void> {
+  await apiRequest(
+    `/documents/${id}`,
     {
       method: "DELETE",
+      requiresAuth: true,
     }
   );
+}
+
+export function calculateDocumentStats(
+  documents: Document[]
+): DocumentStats {
+  return {
+    total: documents.length,
+
+    uploaded:
+      documents.filter(
+        (document) =>
+          document.status ===
+          "uploaded"
+      ).length,
+
+    processing:
+      documents.filter(
+        (document) =>
+          document.status ===
+          "processing"
+      ).length,
+
+    processed:
+      documents.filter(
+        (document) =>
+          document.status ===
+          "processed"
+      ).length,
+
+    failed:
+      documents.filter(
+        (document) =>
+          document.status ===
+          "failed"
+      ).length,
+  };
 }

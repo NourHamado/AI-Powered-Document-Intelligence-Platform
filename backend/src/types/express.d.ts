@@ -1,4 +1,4 @@
-import type { AuthenticatedUser } from "./auth.js";
+import { AuthenticatedUser } from "./auth";
 
 declare global {
   namespace Express {

@@ -1,19 +1,15 @@
-import type {
-  Request,
-  Response,
-  NextFunction,
-} from "express";
+import { Request, Response, NextFunction } from "express";
 
-export function errorHandler(
-  error: unknown,
-  _req: Request,
+export const errorHandler = (
+  error: Error,
+  req: Request,
   res: Response,
-  _next: NextFunction
-) {
+  next: NextFunction
+): void => {
   console.error(error);
 
   res.status(500).json({
     success: false,
     message: "Internal server error.",
   });
-}
+};

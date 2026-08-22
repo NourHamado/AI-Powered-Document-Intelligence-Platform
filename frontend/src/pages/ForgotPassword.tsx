@@ -1,88 +1,79 @@
 import { useState } from "react";
-import type { FormEvent } from "react";
-
-import {
-  useNavigate,
-} from "react-router-dom";
-
-import {
-  forgotPassword,
-} from "../services/authService";
+import { Link } from "react-router-dom";
+import Button from "../components/Button";
 
 export default function ForgotPassword() {
-  const navigate =
-    useNavigate();
-
   const [email, setEmail] =
     useState("");
 
-  const [error, setError] =
-    useState("");
-
-  const [loading, setLoading] =
+  const [submitted, setSubmitted] =
     useState(false);
 
-  async function handleSubmit(
-    event: FormEvent
+  function handleSubmit(
+    event: React.FormEvent<HTMLFormElement>
   ) {
     event.preventDefault();
 
-    setError("");
-    setLoading(true);
-
-    try {
-      await forgotPassword(
-        email
-      );
-
-      navigate(
-        `/confirm-password?email=${encodeURIComponent(
-          email
-        )}`
-      );
-    } catch (error) {
-      setError(
-        error instanceof Error
-          ? error.message
-          : "Unable to send reset code."
-      );
-    } finally {
-      setLoading(false);
-    }
+    setSubmitted(true);
   }
 
   return (
-    <div>
-      <h1>
-        Forgot password
-      </h1>
+    <div className="auth-page">
+      <div className="auth-card">
+        <div className="auth-brand">
+          <div className="logo-mark">
+            D
+          </div>
 
-      {error && (
-        <p>{error}</p>
-      )}
+          <h1>DocIntel</h1>
+        </div>
 
-      <form
-        onSubmit={handleSubmit}
-      >
-        <input
-          type="email"
-          placeholder="Email"
-          value={email}
-          onChange={(event) =>
-            setEmail(event.target.value)
-          }
-          required
-        />
+        <div className="auth-heading">
+          <h2>Reset your password</h2>
 
-        <button
-          type="submit"
-          disabled={loading}
-        >
-          {loading
-            ? "Sending..."
-            : "Send reset code"}
-        </button>
-      </form>
+          <p>
+            Enter your email and we'll send
+            instructions to reset your password.
+          </p>
+        </div>
+
+        {submitted ? (
+          <div className="success-message">
+            If an account exists for{" "}
+            <strong>{email}</strong>, password
+            reset instructions would be sent here.
+          </div>
+        ) : (
+          <form
+            className="auth-form"
+            onSubmit={handleSubmit}
+          >
+            <label>
+              Email address
+
+              <input
+                type="email"
+                value={email}
+                onChange={(event) =>
+                  setEmail(event.target.value)
+                }
+                placeholder="you@example.com"
+                required
+              />
+            </label>
+
+            <Button type="submit">
+              Send reset instructions
+            </Button>
+          </form>
+        )}
+
+        <p className="auth-footer">
+          <Link to="/login">
+            ← Back to login
+          </Link>
+        </p>
+      </div>
     </div>
   );
 }

@@ -1,253 +1,277 @@
-import type { Request, Response } from "express";
+import {
+  Request,
+  Response,
+  NextFunction,
+} from "express";
+
+import fs from "fs/promises";
+import path from "path";
 
 import {
-  answerDocumentQuestion,
   createDocument,
-  deleteDocument,
-  getAllDocuments,
-  getDocumentById,
-  getDocumentStatus,
+  deleteDocumentForUser,
+  getDocumentForUser,
+  getDocumentsForUser,
+} from "../services/documentService";
+
+import {
   processDocument,
-  summarizeDocument,
-} from "../services/documentService.js";
+} from "../services/documentProcessingService";
 
 export async function getDocuments(
-  _req: Request,
-  res: Response
+  req: Request,
+  res: Response,
+  next: NextFunction
 ) {
-  const user = res.locals.user;
+  try {
+    const userId =
+      req.user!.sub;
 
-  const documents =
-    await getAllDocuments(user.id);
+    const documents =
+      await getDocumentsForUser(
+        userId
+      );
 
-  res.status(200).json({
-    success: true,
-    data: documents,
-  });
+    res.json({
+      success: true,
+      data: documents,
+    });
+  } catch (error) {
+    next(error);
+  }
 }
 
 export async function getDocument(
-  req: Request,
-  res: Response
+  req: Request<{ id: string }>,
+  res: Response,
+  next: NextFunction
 ) {
-  const user = res.locals.user;
+  try {
+    const userId =
+      req.user!.sub;
 
-  const { id } = req.params as { id: string };
+    const document =
+      await getDocumentForUser(
+        req.params.id,
+        userId
+      );
 
-  const document =
-    await getDocumentById(
-      id,
-      user.id
-    );
+    if (!document) {
+      res.status(404).json({
+        success: false,
+        message:
+          "Document not found.",
+      });
 
-  if (!document) {
-    res.status(404).json({
-      success: false,
-      message: "Document not found.",
+      return;
+    }
+
+    res.json({
+      success: true,
+      data: document,
     });
-
-    return;
+  } catch (error) {
+    next(error);
   }
-
-  res.status(200).json({
-    success: true,
-    data: document,
-  });
 }
 
-export async function createDocumentHandler(
+export async function uploadDocument(
   req: Request,
-  res: Response
+  res: Response,
+  next: NextFunction
 ) {
-  const user = res.locals.user;
+  try {
+    const userId =
+      req.user!.sub;
 
-  const {
-    filename,
-    fileSize,
-    fileUrl,
-  } = req.body;
+    if (!req.file) {
+      res.status(400).json({
+        success: false,
+        message:
+          "A PDF file is required.",
+      });
 
-  if (
-    !filename ||
-    typeof fileSize !== "number"
-  ) {
-    res.status(400).json({
-      success: false,
+      return;
+    }
+
+    const document =
+      await createDocument(
+        userId,
+        req.file.originalname,
+        req.file.path,
+        req.file.size
+      );
+
+    processDocument(
+      document.id
+    ).catch((error) => {
+      console.error(
+        `Document processing failed for ${document.id}:`,
+        error
+      );
+    });
+
+    res.status(201).json({
+      success: true,
       message:
-        "filename and fileSize are required.",
+        "Document uploaded successfully.",
+      data: document,
     });
+  } catch (error) {
+    if (req.file) {
+      await fs
+        .unlink(req.file.path)
+        .catch(() => {});
+    }
 
-    return;
+    next(error);
   }
-
-  const document =
-    await createDocument(
-      user.id,
-      {
-        filename,
-        fileSize,
-        fileUrl,
-      }
-    );
-
-  res.status(201).json({
-    success: true,
-    data: document,
-  });
 }
 
-export async function deleteDocumentHandler(
-  req: Request,
-  res: Response
+export async function processDocumentById(
+  req: Request<{ id: string }>,
+  res: Response,
+  next: NextFunction
 ) {
-  const user = res.locals.user;
+  try {
+    const userId =
+      req.user!.sub;
 
-  const { id } = req.params as { id: string };
+    const document =
+      await getDocumentForUser(
+        req.params.id,
+        userId
+      );
 
-  const deleted =
-    await deleteDocument(
-      id,
-      user.id
-    );
+    if (!document) {
+      res.status(404).json({
+        success: false,
+        message:
+          "Document not found.",
+      });
 
-  if (!deleted) {
-    res.status(404).json({
-      success: false,
-      message: "Document not found.",
-    });
+      return;
+    }
 
-    return;
-  }
-
-  res.status(204).send();
-}
-
-export async function processDocumentHandler(
-  req: Request,
-  res: Response
-) {
-  const user = res.locals.user;
-
-  const { id } = req.params as { id: string };
-
-  const document =
     await processDocument(
-      id,
-      user.id
+      document.id
     );
 
-  if (!document) {
-    res.status(404).json({
-      success: false,
-      message: "Document not found.",
+    const updatedDocument =
+      await getDocumentForUser(
+        document.id,
+        userId
+      );
+
+    res.json({
+      success: true,
+      message:
+        "Document processed successfully.",
+      data: updatedDocument,
     });
-
-    return;
+  } catch (error) {
+    next(error);
   }
-
-  res.status(202).json({
-    success: true,
-    message:
-      "Document processing started.",
-    data: document,
-  });
 }
 
-export async function getDocumentStatusHandler(
-  req: Request,
-  res: Response
+export async function getDocumentStatus(
+  req: Request<{ id: string }>,
+  res: Response,
+  next: NextFunction
 ) {
-  const user = res.locals.user;
+  try {
+    const userId =
+      req.user!.sub;
 
-  const { id } = req.params as { id: string };
+    const document =
+      await getDocumentForUser(
+        req.params.id,
+        userId
+      );
 
-  const document =
-    await getDocumentStatus(
-      id,
-      user.id
-    );
+    if (!document) {
+      res.status(404).json({
+        success: false,
+        message:
+          "Document not found.",
+      });
 
-  if (!document) {
-    res.status(404).json({
-      success: false,
-      message: "Document not found.",
+      return;
+    }
+
+    res.json({
+      success: true,
+      data: {
+        id: document.id,
+        status: document.status,
+      },
     });
-
-    return;
+  } catch (error) {
+    next(error);
   }
-
-  res.status(200).json({
-    success: true,
-    data: document,
-  });
 }
 
-export async function summarizeDocumentHandler(
-  req: Request,
-  res: Response
+export async function deleteDocument(
+  req: Request<{ id: string }>,
+  res: Response,
+  next: NextFunction
 ) {
-  const user = res.locals.user;
+  try {
+    const userId =
+      req.user!.sub;
 
-  const { id } = req.params as { id: string };
+    const document =
+      await getDocumentForUser(
+        req.params.id,
+        userId
+      );
 
-  const document =
-    await summarizeDocument(
-      id,
-      user.id
-    );
+    if (!document) {
+      res.status(404).json({
+        success: false,
+        message:
+          "Document not found.",
+      });
 
-  if (!document) {
-    res.status(404).json({
-      success: false,
-      message: "Document not found.",
+      return;
+    }
+
+    const result =
+      await deleteDocumentForUser(
+        document.id,
+        userId
+      );
+
+    if (result.count === 0) {
+      res.status(404).json({
+        success: false,
+        message:
+          "Document not found.",
+      });
+
+      return;
+    }
+
+    const filePath =
+      path.resolve(
+        process.cwd(),
+        document.fileUrl
+      );
+
+    await fs
+      .unlink(filePath)
+      .catch(() => {
+        console.warn(
+          `Could not delete file: ${filePath}`
+        );
+      });
+
+    res.json({
+      success: true,
+      message:
+        "Document deleted successfully.",
     });
-
-    return;
+  } catch (error) {
+    next(error);
   }
-
-  res.status(200).json({
-    success: true,
-    data: document,
-  });
-}
-
-export async function askDocumentQuestion(
-  req: Request,
-  res: Response
-) {
-  const user = res.locals.user;
-
-  const { question } = req.body;
-
-  if (!question) {
-    res.status(400).json({
-      success: false,
-      message: "Question is required.",
-    });
-
-    return;
-  }
-
-  const { id } = req.params as { id: string };
-
-  const interaction =
-    await answerDocumentQuestion(
-      id,
-      user.id,
-      question
-    );
-
-  if (!interaction) {
-    res.status(404).json({
-      success: false,
-      message: "Document not found.",
-    });
-
-    return;
-  }
-
-  res.status(200).json({
-    success: true,
-    data: interaction,
-  });
 }

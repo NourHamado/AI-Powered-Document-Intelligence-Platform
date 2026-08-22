@@ -1,14 +1,28 @@
-import { Navigate, Outlet } from "react-router-dom";
-import { useAuth } from "../context/AuthContext";
+import {
+  Navigate,
+  Outlet,
+  useLocation,
+} from "react-router-dom";
+
+import {
+  useAuth,
+} from "../hooks/useAuth";
 
 export default function ProtectedRoute() {
   const {
     isAuthenticated,
-    loading,
+    isLoading,
   } = useAuth();
 
-  if (loading) {
-    return <div>Loading...</div>;
+  const location =
+    useLocation();
+
+  if (isLoading) {
+    return (
+      <div className="page-loading">
+        Loading...
+      </div>
+    );
   }
 
   if (!isAuthenticated) {
@@ -16,6 +30,9 @@ export default function ProtectedRoute() {
       <Navigate
         to="/login"
         replace
+        state={{
+          from: location.pathname,
+        }}
       />
     );
   }

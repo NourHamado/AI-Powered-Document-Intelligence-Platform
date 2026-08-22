@@ -1,110 +1,212 @@
-import { Link, useParams } from "react-router-dom";
-import ChatPanel from "../components/ChatPanel";
-import { useEffect, useState } from "react";
-import type { Document } from "../types/document";
-import { getDocumentById } from "../services/documentService";
+import {
+  useEffect,
+  useState,
+} from "react";
+
+import {
+  Link,
+  useParams,
+} from "react-router-dom";
+
+import {
+  getDocumentById,
+} from "../services/documentService";
+
+import type {
+  Document,
+} from "../types/document";
+
+function formatFileSize(
+  bytes: number
+): string {
+  if (bytes === 0) {
+    return "0 Bytes";
+  }
+
+  const units = [
+    "Bytes",
+    "KB",
+    "MB",
+    "GB",
+  ];
+
+  const index = Math.floor(
+    Math.log(bytes) /
+      Math.log(1024)
+  );
+
+  return `${(
+    bytes /
+    Math.pow(1024, index)
+  ).toFixed(1)} ${units[index]}`;
+}
+
+function formatDate(
+  dateString: string
+): string {
+  return new Date(
+    dateString
+  ).toLocaleString();
+}
 
 export default function DocumentDetails() {
-  const { id } = useParams();
+  const { id } = useParams<{
+    id: string;
+  }>();
 
   const [document, setDocument] =
-    useState<Document | undefined>();
+    useState<Document | null>(null);
 
-  const [loading, setLoading] = useState(true);
+  const [isLoading, setIsLoading] =
+    useState(true);
+
+  const [error, setError] =
+    useState("");
 
   useEffect(() => {
-    async function loadDocument() {
-      if (!id) {
-        setLoading(false);
-        return;
-      }
+    if (!id) {
+      setError(
+        "Document ID is missing."
+      );
 
-      const data = await getDocumentById(id);
+      setIsLoading(false);
 
-      setDocument(data);
-      setLoading(false);
+      return;
     }
+
+    const loadDocument =
+      async () => {
+        try {
+          setIsLoading(true);
+          setError("");
+
+          const data =
+            await getDocumentById(id);
+
+          setDocument(data);
+        } catch (error) {
+          setError(
+            error instanceof Error
+              ? error.message
+              : "Unable to load document."
+          );
+        } finally {
+          setIsLoading(false);
+        }
+      };
 
     loadDocument();
   }, [id]);
 
-  if (loading) {
+  if (isLoading) {
     return (
-      <div className="empty-state">
-        Loading document...
-      </div>
+      <main className="page">
+        <div className="loading-state">
+          Loading document...
+        </div>
+      </main>
     );
   }
 
-  if (!document) {
+  if (error || !document) {
     return (
-      <div className="empty-state">
-        <h2>Document not found</h2>
+      <main className="page">
+        <div className="error-message">
+          {error ||
+            "Document not found."}
+        </div>
 
-        <Link to="/documents">
+        <Link
+          to="/documents"
+          className="secondary-button"
+        >
           Back to documents
         </Link>
-      </div>
+      </main>
     );
   }
 
   return (
-    <div>
-      <Link
-        to="/documents"
-        className="back-link"
-      >
-        ← Back to documents
-      </Link>
-
-      <div className="document-detail-header">
+    <main className="page">
+      <div className="page-header">
         <div>
-          <p className="eyebrow">
-            Document
-          </p>
+          <Link to="/documents">
+            ← Back to documents
+          </Link>
 
-          <h1>{document.name}</h1>
+          <h1>
+            {document.filename}
+          </h1>
 
           <p>
-            {document.pages} pages ·{" "}
-            {document.type}
+            Document details and AI
+            analysis.
           </p>
         </div>
+      </div>
 
-        <span
-          className={`status status-${document.status}`}
+      <section className="document-details-card">
+        <h2>Document information</h2>
+
+        <dl>
+          <div>
+            <dt>Filename</dt>
+            <dd>
+              {document.filename}
+            </dd>
+          </div>
+
+          <div>
+            <dt>Status</dt>
+            <dd>
+              {document.status}
+            </dd>
+          </div>
+
+          <div>
+            <dt>File size</dt>
+            <dd>
+              {formatFileSize(
+                document.fileSize
+              )}
+            </dd>
+          </div>
+
+          <div>
+            <dt>Uploaded</dt>
+            <dd>
+              {formatDate(
+                document.createdAt
+              )}
+            </dd>
+          </div>
+
+          <div>
+            <dt>Last updated</dt>
+            <dd>
+              {formatDate(
+                document.updatedAt
+              )}
+            </dd>
+          </div>
+        </dl>
+      </section>
+
+      <section className="document-details-card">
+        <h2>AI Analysis</h2>
+
+        <p>
+          AI processing will be
+          connected in a later phase.
+        </p>
+
+        <button
+          type="button"
+          disabled
         >
-          {document.status}
-        </span>
-      </div>
-
-      <div className="detail-grid">
-        <section className="document-preview">
-          <div className="preview-toolbar">
-            <span>Document preview</span>
-
-            <button className="secondary-button">
-              Download
-            </button>
-          </div>
-
-          <div className="document-page">
-            <h2>{document.name}</h2>
-
-            <p>
-              This is a placeholder document preview.
-              In a later phase, the actual document
-              stored in Amazon S3 will be displayed here.
-            </p>
-
-            <p>
-              {document.summary}
-            </p>
-          </div>
-        </section>
-
-        <ChatPanel documentName={document.name} />
-      </div>
-    </div>
+          Ask AI
+        </button>
+      </section>
+    </main>
   );
 }

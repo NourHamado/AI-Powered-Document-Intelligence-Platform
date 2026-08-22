@@ -1,19 +1,24 @@
-import { useState } from "react";
-import type { FormEvent } from "react";
+import {
+  useEffect,
+  useState,
+  type FormEvent,
+} from "react";
 
 import {
   Link,
   useNavigate,
 } from "react-router-dom";
 
-import { useAuth } from "../context/AuthContext";
+import {
+  useAuth,
+} from "../hooks/useAuth";
 
 export default function Login() {
-  const navigate =
-    useNavigate();
+  const navigate = useNavigate();
 
   const {
-    loginUser,
+    login,
+    isAuthenticated,
   } = useAuth();
 
   const [email, setEmail] =
@@ -25,85 +30,118 @@ export default function Login() {
   const [error, setError] =
     useState("");
 
-  const [loading, setLoading] =
+  const [isSubmitting, setIsSubmitting] =
     useState(false);
 
-  async function handleSubmit(
-    event: FormEvent
-  ) {
+  useEffect(() => {
+    if (isAuthenticated) {
+      navigate("/dashboard", {
+        replace: true,
+      });
+    }
+  }, [isAuthenticated, navigate]);
+
+  const handleSubmit = async (
+    event: FormEvent<HTMLFormElement>
+  ) => {
     event.preventDefault();
 
     setError("");
-    setLoading(true);
+    setIsSubmitting(true);
 
     try {
-      await loginUser(
+      await login({
         email,
-        password
-      );
+        password,
+      });
 
-      navigate("/dashboard");
+      navigate("/dashboard", {
+        replace: true,
+      });
     } catch (error) {
       setError(
         error instanceof Error
           ? error.message
-          : "Login failed."
+          : "Unable to log in."
       );
     } finally {
-      setLoading(false);
+      setIsSubmitting(false);
     }
-  }
+  };
 
   return (
-    <div>
-      <h1>Login</h1>
+    <main className="auth-page">
+      <div className="auth-card">
+        <h1>Welcome back</h1>
 
-      {error && (
-        <p>{error}</p>
-      )}
+        <p className="auth-subtitle">
+          Sign in to your Document
+          Intelligence account.
+        </p>
 
-      <form
-        onSubmit={handleSubmit}
-      >
-        <input
-          type="email"
-          placeholder="Email"
-          value={email}
-          onChange={(event) =>
-            setEmail(event.target.value)
-          }
-          required
-        />
+        {error && (
+          <div
+            className="auth-error"
+            role="alert"
+          >
+            {error}
+          </div>
+        )}
 
-        <input
-          type="password"
-          placeholder="Password"
-          value={password}
-          onChange={(event) =>
-            setPassword(event.target.value)
-          }
-          required
-        />
+        <form onSubmit={handleSubmit}>
+          <div className="form-group">
+            <label htmlFor="email">
+              Email
+            </label>
 
-        <button
-          type="submit"
-          disabled={loading}
-        >
-          {loading
-            ? "Logging in..."
-            : "Login"}
-        </button>
-      </form>
+            <input
+              id="email"
+              type="email"
+              value={email}
+              onChange={(event) =>
+                setEmail(event.target.value)
+              }
+              placeholder="you@example.com"
+              autoComplete="email"
+              required
+            />
+          </div>
 
-      <Link to="/signup">
-        Create an account
-      </Link>
+          <div className="form-group">
+            <label htmlFor="password">
+              Password
+            </label>
 
-      <br />
+            <input
+              id="password"
+              type="password"
+              value={password}
+              onChange={(event) =>
+                setPassword(event.target.value)
+              }
+              placeholder="Enter your password"
+              autoComplete="current-password"
+              required
+            />
+          </div>
 
-      <Link to="/forgot-password">
-        Forgot password?
-      </Link>
-    </div>
+          <button
+            type="submit"
+            disabled={isSubmitting}
+          >
+            {isSubmitting
+              ? "Signing in..."
+              : "Sign in"}
+          </button>
+        </form>
+
+        <p className="auth-footer">
+          Don't have an account?{" "}
+          <Link to="/signup">
+            Create one
+          </Link>
+        </p>
+      </div>
+    </main>
   );
 }

@@ -1,21 +1,35 @@
-import { Router } from "express";
+import {
+  Router,
+} from "express";
 
 import {
-  askDocumentQuestion,
-  createDocumentHandler,
-  deleteDocumentHandler,
-  getDocument,
-  getDocuments,
-  getDocumentStatusHandler,
-  processDocumentHandler,
-  summarizeDocumentHandler,
-} from "../controllers/documentController.js";
+  authenticate,
+} from "../middleware/authMiddleware";
 
-const router = Router();
+import {
+  uploadPdf,
+} from "../middleware/uploadMiddleware";
+
+import {
+  getDocuments,
+  getDocument,
+  uploadDocument,
+  processDocumentById,
+  getDocumentStatus,
+  deleteDocument,
+} from "../controllers/documentController";
+
+const router =
+  Router();
+
+router.use(
+  authenticate
+);
 
 router.post(
   "/",
-  createDocumentHandler
+  uploadPdf.single("file"),
+  uploadDocument
 );
 
 router.get(
@@ -28,29 +42,19 @@ router.get(
   getDocument
 );
 
-router.delete(
-  "/:id",
-  deleteDocumentHandler
-);
-
 router.post(
   "/:id/process",
-  processDocumentHandler
+  processDocumentById
 );
 
 router.get(
   "/:id/status",
-  getDocumentStatusHandler
+  getDocumentStatus
 );
 
-router.post(
-  "/:id/summarize",
-  summarizeDocumentHandler
-);
-
-router.post(
-  "/:id/questions",
-  askDocumentQuestion
+router.delete(
+  "/:id",
+  deleteDocument
 );
 
 export default router;
