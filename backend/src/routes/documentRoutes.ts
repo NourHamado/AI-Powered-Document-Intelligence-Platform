@@ -19,6 +19,10 @@ import {
   deleteDocument,
 } from "../controllers/documentController";
 
+import {
+  searchDocument,
+} from "../controllers/ragController";
+
 const router =
   Router();
 
@@ -50,6 +54,11 @@ router.post(
 router.get(
   "/:id/status",
   getDocumentStatus
+);
+
+router.post(
+  "/:id/search",
+  searchDocument
 );
 
 router.delete(

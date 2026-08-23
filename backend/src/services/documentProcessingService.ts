@@ -2,8 +2,21 @@ import fs from "fs/promises";
 import path from "path";
 import pdfParse from "pdf-parse";
 
-import { prisma } from "../config/database";
-import { chunkText } from "../utils/chunkText";
+import {
+  prisma,
+} from "../config/database";
+
+import {
+  chunkText,
+} from "../utils/chunkText";
+
+import {
+  createEmbeddings,
+} from "./embeddingService";
+
+import {
+  saveChunkEmbeddings,
+} from "./vectorSearchService";
 
 export async function processDocument(
   documentId: string
@@ -61,7 +74,9 @@ export async function processDocument(
         extractedText
       );
 
-    if (chunks.length === 0) {
+    if (
+      chunks.length === 0
+    ) {
       throw new Error(
         "Unable to create document chunks."
       );
@@ -92,20 +107,54 @@ export async function processDocument(
             ),
           }
         );
-
-        await transaction.document.update(
-          {
-            where: {
-              id: documentId,
-            },
-            data: {
-              status:
-                "processed",
-            },
-          }
-        );
       }
     );
+
+    const savedChunks =
+      await prisma.documentChunk.findMany({
+        where: {
+          documentId,
+        },
+        orderBy: {
+          chunkIndex: "asc",
+        },
+      });
+
+    const embeddings =
+      await createEmbeddings(
+        savedChunks.map(
+          (chunk) =>
+            chunk.content
+        )
+      );
+
+    if (
+      embeddings.length !==
+      savedChunks.length
+    ) {
+      throw new Error(
+        "Embedding count does not match chunk count."
+      );
+    }
+
+    await saveChunkEmbeddings(
+      savedChunks.map(
+        (chunk, index) => ({
+          id: chunk.id,
+          embedding:
+            embeddings[index],
+        })
+      )
+    );
+
+    await prisma.document.update({
+      where: {
+        id: documentId,
+      },
+      data: {
+        status: "processed",
+      },
+    });
   } catch (error) {
     await prisma.document.update({
       where: {

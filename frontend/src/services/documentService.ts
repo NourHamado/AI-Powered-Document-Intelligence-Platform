@@ -14,6 +14,25 @@ export interface DocumentStats {
   failed: number;
 }
 
+export interface SimilarChunk {
+  id: string;
+  documentId: string;
+  content: string;
+  chunkIndex: number;
+  similarity: number;
+}
+
+export interface DocumentSearchData {
+  documentId: string;
+  query: string;
+  chunks: SimilarChunk[];
+}
+
+interface DocumentSearchResponse {
+  success: boolean;
+  data: DocumentSearchData;
+}
+
 export async function getDocuments(): Promise<Document[]> {
   const response =
     await apiRequest<DocumentsResponse>(
@@ -112,4 +131,29 @@ export function calculateDocumentStats(
           "failed"
       ).length,
   };
+}
+
+export async function searchDocument(
+  documentId: string,
+  query: string,
+  limit: number = 5
+): Promise<DocumentSearchData> {
+  const response =
+    await apiRequest<DocumentSearchResponse>(
+      `/documents/${documentId}/search`,
+      {
+        method: "POST",
+        requiresAuth: true,
+        headers: {
+          "Content-Type":
+            "application/json",
+        },
+        body: JSON.stringify({
+          query,
+          limit,
+        }),
+      }
+    );
+
+  return response.data;
 }
