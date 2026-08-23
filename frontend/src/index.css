@@ -1042,6 +1042,152 @@ a {
 }
 
 /* --------------------------------
+   Chat panel
+-------------------------------- */
+
+.chat-panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 600px;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  background: #ffffff;
+  overflow: hidden;
+}
+
+.chat-panel__header {
+  padding: 20px;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.chat-panel__header h2 {
+  margin: 0 0 6px;
+}
+
+.chat-panel__header p {
+  margin: 0;
+  color: #6b7280;
+}
+
+.chat-panel__messages {
+  flex: 1;
+  padding: 20px;
+  overflow-y: auto;
+}
+
+.chat-panel__empty {
+  padding: 60px 20px;
+  color: #6b7280;
+  text-align: center;
+}
+
+.chat-panel__examples {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 20px;
+}
+
+.chat-panel__examples button {
+  padding: 8px 12px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  background: white;
+  cursor: pointer;
+}
+
+.chat-message--user,
+.chat-message--assistant {
+  max-width: 80%;
+  margin-bottom: 20px;
+  padding: 14px;
+  border-radius: 12px;
+}
+
+.chat-message--user {
+  margin-left: auto;
+  color: white;
+  background: #2563eb;
+}
+
+.chat-message--assistant {
+  margin-right: auto;
+  color: #111827;
+  background: #f3f4f6;
+}
+
+.chat-message__role {
+  margin-bottom: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  opacity: 0.75;
+}
+
+.chat-message__content {
+  white-space: pre-wrap;
+  line-height: 1.6;
+}
+
+.chat-message__sources {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid #d1d5db;
+}
+
+.chat-source {
+  margin-top: 12px;
+  padding: 10px;
+  border-radius: 8px;
+  color: #374151;
+  background: white;
+}
+
+.chat-source p {
+  margin: 8px 0;
+  font-size: 14px;
+}
+
+.chat-panel__form {
+  display: flex;
+  gap: 10px;
+  padding: 16px;
+  border-top: 1px solid #e5e7eb;
+}
+
+.chat-panel__form textarea {
+  flex: 1;
+  resize: vertical;
+  padding: 12px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  font-family: inherit;
+}
+
+.chat-panel__form button {
+  align-self: flex-end;
+  padding: 10px 18px;
+  border: none;
+  border-radius: 8px;
+  color: white;
+  background: #2563eb;
+  cursor: pointer;
+}
+
+.chat-panel__form button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.chat-panel__error {
+  margin: 0 16px 16px;
+  padding: 12px;
+  border-radius: 8px;
+  color: #991b1b;
+  background: #fee2e2;
+}
+
+/* --------------------------------
    Upload
 -------------------------------- */
 

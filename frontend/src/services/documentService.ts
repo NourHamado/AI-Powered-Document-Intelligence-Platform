@@ -28,9 +28,29 @@ export interface DocumentSearchData {
   chunks: SimilarChunk[];
 }
 
+export interface AIChatSource {
+  id: string;
+  documentId: string;
+  content: string;
+  chunkIndex: number;
+  similarity: number;
+}
+
+export interface AIChatResult {
+  question: string;
+  answer: string;
+  sources: AIChatSource[];
+  interactionId: string;
+}
+
 interface DocumentSearchResponse {
   success: boolean;
   data: DocumentSearchData;
+}
+
+interface AskQuestionResponse {
+  success: boolean;
+  data: AIChatResult;
 }
 
 export async function getDocuments(): Promise<Document[]> {
@@ -151,6 +171,29 @@ export async function searchDocument(
         body: JSON.stringify({
           query,
           limit,
+        }),
+      }
+    );
+
+  return response.data;
+}
+
+export async function askDocumentQuestion(
+  documentId: string,
+  question: string
+): Promise<AIChatResult> {
+  const response =
+    await apiRequest<AskQuestionResponse>(
+      `/documents/${documentId}/questions`,
+      {
+        method: "POST",
+        requiresAuth: true,
+        headers: {
+          "Content-Type":
+            "application/json",
+        },
+        body: JSON.stringify({
+          question,
         }),
       }
     );

@@ -6,7 +6,12 @@ const ollamaEmbeddingModel =
   process.env.OLLAMA_EMBEDDING_MODEL ||
   "nomic-embed-text";
 
+const ollamaChatModel =
+  process.env.OLLAMA_CHAT_MODEL ||
+  "llama3.2:1b";
+
 export {
   ollamaBaseUrl,
   ollamaEmbeddingModel,
+  ollamaChatModel,
 };

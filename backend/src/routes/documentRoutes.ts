@@ -11,6 +11,10 @@ import {
 } from "../middleware/uploadMiddleware";
 
 import {
+  askQuestion,
+} from "../controllers/ragController";
+
+import {
   getDocuments,
   getDocument,
   uploadDocument,
@@ -59,6 +63,11 @@ router.get(
 router.post(
   "/:id/search",
   searchDocument
+);
+
+router.post(
+  "/:id/questions",
+  askQuestion
 );
 
 router.delete(

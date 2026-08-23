@@ -16,6 +16,8 @@ import type {
   Document,
 } from "../types/document";
 
+import ChatPanel from "../components/ChatPanel";
+
 function formatFileSize(
   bytes: number
 ): string {
@@ -192,21 +194,9 @@ export default function DocumentDetails() {
         </dl>
       </section>
 
-      <section className="document-details-card">
-        <h2>AI Analysis</h2>
-
-        <p>
-          AI processing will be
-          connected in a later phase.
-        </p>
-
-        <button
-          type="button"
-          disabled
-        >
-          Ask AI
-        </button>
-      </section>
+      <ChatPanel
+        documentId={id!}
+      />
     </main>
   );
 }
