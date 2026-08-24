@@ -11,6 +11,7 @@ export interface Document {
   fileUrl: string;
   status: DocumentStatus;
   fileSize: number;
+  pages?: number;
   createdAt: string;
   updatedAt: string;
 }

@@ -1135,6 +1135,22 @@ a {
   border-top: 1px solid #d1d5db;
 }
 
+.chat-message__time {
+  margin-top: 8px;
+  font-size: 11px;
+  opacity: 0.6;
+}
+
+.chat-message__retrieval {
+  margin-top: 10px;
+  font-size: 12px;
+}
+
+.chat-message__retrieval summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
 .chat-source {
   margin-top: 12px;
   padding: 10px;
@@ -1146,6 +1162,24 @@ a {
 .chat-source p {
   margin: 8px 0;
   font-size: 14px;
+}
+
+.chat-cursor {
+  display: inline-block;
+  margin-left: 2px;
+  animation: chat-cursor-blink 1s infinite;
+}
+
+@keyframes chat-cursor-blink {
+  0%,
+  50% {
+    opacity: 1;
+  }
+
+  51%,
+  100% {
+    opacity: 0;
+  }
 }
 
 .chat-panel__form {
@@ -1185,6 +1219,14 @@ a {
   border-radius: 8px;
   color: #991b1b;
   background: #fee2e2;
+}
+
+.chat-panel__loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 300px;
+  color: #6b7280;
 }
 
 /* --------------------------------

@@ -8,7 +8,7 @@ const ollamaEmbeddingModel =
 
 const ollamaChatModel =
   process.env.OLLAMA_CHAT_MODEL ||
-  "llama3.2:1b";
+  "llama3.2:3b";
 
 export {
   ollamaBaseUrl,

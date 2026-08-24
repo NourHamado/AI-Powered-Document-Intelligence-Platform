@@ -11,8 +11,14 @@ import {
 } from "../middleware/uploadMiddleware";
 
 import {
-  askQuestion,
+  searchDocument,
 } from "../controllers/ragController";
+
+import {
+  getChatHistory,
+  askQuestion,
+  streamQuestion,
+} from "../controllers/chatController";
 
 import {
   getDocuments,
@@ -22,10 +28,6 @@ import {
   getDocumentStatus,
   deleteDocument,
 } from "../controllers/documentController";
-
-import {
-  searchDocument,
-} from "../controllers/ragController";
 
 const router =
   Router();
@@ -60,14 +62,24 @@ router.get(
   getDocumentStatus
 );
 
+router.get(
+  "/:id/chat",
+  getChatHistory
+);
+
 router.post(
-  "/:id/search",
-  searchDocument
+  "/:id/questions/stream",
+  streamQuestion
 );
 
 router.post(
   "/:id/questions",
   askQuestion
+);
+
+router.post(
+  "/:id/search",
+  searchDocument
 );
 
 router.delete(

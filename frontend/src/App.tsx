@@ -14,6 +14,7 @@ import Upload from "./pages/Upload";
 import Settings from "./pages/Settings";
 
 import ProtectedRoute from "./components/ProtectedRoute";
+import DashboardLayout from "./layouts/DashboardLayout";
 
 function App() {
   return (
@@ -34,32 +35,34 @@ function App() {
         {/* Protected routes */}
 
         <Route element={<ProtectedRoute />}>
-          <Route
-            path="/dashboard"
-            element={<Dashboard />}
-          />
+          <Route element={<DashboardLayout />}>
+            <Route
+              path="/dashboard"
+              element={<Dashboard />}
+            />
 
-          <Route
-            path="/documents"
-            element={<Documents />}
-          />
+            <Route
+              path="/documents"
+              element={<Documents />}
+            />
 
-          <Route
-            path="/documents/:id"
-            element={
-              <DocumentDetails />
-            }
-          />
+            <Route
+              path="/documents/:id"
+              element={
+                <DocumentDetails />
+              }
+            />
 
-          <Route
-            path="/upload"
-            element={<Upload />}
-          />
+            <Route
+              path="/upload"
+              element={<Upload />}
+            />
 
-          <Route
-            path="/settings"
-            element={<Settings />}
-          />
+            <Route
+              path="/settings"
+              element={<Settings />}
+            />
+          </Route>
         </Route>
 
         {/* Default route */}

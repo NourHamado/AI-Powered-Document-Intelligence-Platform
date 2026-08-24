@@ -6,12 +6,8 @@ import {
 
 import {
   retrieveRelevantChunks,
+  answerDocumentQuestion,
 } from "../services/ragService";
-
-import {
-  askDocumentQuestion,
-} from "../services/ragChatService";
-
 
 export async function searchDocument(
   req: Request<{ id: string }>,
@@ -19,25 +15,18 @@ export async function searchDocument(
   next: NextFunction
 ): Promise<void> {
   try {
-    const userId =
-      req.user!.sub;
-
-    const documentId =
-      req.params.id;
+    const userId = req.user!.sub;
+    const documentId = req.params.id;
 
     const {
       query,
       limit,
     } = req.body;
 
-    if (
-      typeof query !==
-      "string"
-    ) {
+    if (typeof query !== "string" || !query.trim()) {
       res.status(400).json({
         success: false,
-        message:
-          "Query must be a string.",
+        message: "Query is required.",
       });
 
       return;
@@ -49,9 +38,7 @@ export async function searchDocument(
         : Number(limit);
 
     if (
-      !Number.isInteger(
-        parsedLimit
-      ) ||
+      !Number.isInteger(parsedLimit) ||
       parsedLimit < 1 ||
       parsedLimit > 20
     ) {
@@ -72,20 +59,18 @@ export async function searchDocument(
         parsedLimit
       );
 
-    res.json({
+    res.status(200).json({
       success: true,
       data: result,
     });
   } catch (error) {
     if (
       error instanceof Error &&
-      error.message ===
-        "Document not found."
+      error.message === "Document not found."
     ) {
       res.status(404).json({
         success: false,
-        message:
-          "Document not found.",
+        message: "Document not found.",
       });
 
       return;
@@ -98,8 +83,7 @@ export async function searchDocument(
     ) {
       res.status(400).json({
         success: false,
-        message:
-          error.message,
+        message: error.message,
       });
 
       return;
@@ -115,31 +99,27 @@ export async function askQuestion(
   next: NextFunction
 ): Promise<void> {
   try {
-    const userId =
-      req.user!.sub;
-
-    const documentId =
-      req.params.id;
+    const userId = req.user!.sub;
+    const documentId = req.params.id;
 
     const {
       question,
     } = req.body;
 
     if (
-      typeof question !==
-      "string"
+      typeof question !== "string" ||
+      !question.trim()
     ) {
       res.status(400).json({
         success: false,
-        message:
-          "Question must be a string.",
+        message: "Question is required.",
       });
 
       return;
     }
 
     const result =
-      await askDocumentQuestion(
+      await answerDocumentQuestion(
         documentId,
         userId,
         question
@@ -147,18 +127,29 @@ export async function askQuestion(
 
     res.status(200).json({
       success: true,
-      data: result,
+
+      data: {
+        interactionId:
+          result.interactionId,
+
+        answer:
+          result.answer,
+
+        rewrittenQuestion:
+          result.rewrittenQuestion,
+
+        sources:
+          result.sources,
+      },
     });
   } catch (error) {
     if (
       error instanceof Error &&
-      error.message ===
-        "Document not found."
+      error.message === "Document not found."
     ) {
       res.status(404).json({
         success: false,
-        message:
-          "Document not found.",
+        message: "Document not found.",
       });
 
       return;
@@ -171,8 +162,7 @@ export async function askQuestion(
     ) {
       res.status(400).json({
         success: false,
-        message:
-          error.message,
+        message: error.message,
       });
 
       return;
@@ -189,8 +179,7 @@ export async function askQuestion(
     ) {
       res.status(400).json({
         success: false,
-        message:
-          error.message,
+        message: error.message,
       });
 
       return;

@@ -72,5 +72,6 @@ model AiInteraction {
 
   @@index([documentId])
   @@index([userId])
+  @@index([documentId, createdAt])
   @@map("ai_interactions")
 }

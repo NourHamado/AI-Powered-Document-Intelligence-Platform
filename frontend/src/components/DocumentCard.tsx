@@ -33,8 +33,12 @@ export default function DocumentCard({
 
         <div className="document-meta">
           <span>{formatFileSize(document.fileSize)}</span>
-          <span>•</span>
-          <span>{document.pages} pages</span>
+          {typeof document.pages === "number" && (
+            <>
+              <span>•</span>
+              <span>{document.pages} pages</span>
+            </>
+          )}
           <span>•</span>
           <span>
             {new Date(
