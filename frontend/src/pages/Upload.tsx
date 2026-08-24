@@ -1,23 +1,25 @@
-import type { FormEvent } from "react";
+import type { DragEvent } from "react";
 import type { ChangeEvent } from "react";
 import { useState } from "react";
+import { useRef } from "react";
 
-
-import {
-  Link,
-  useNavigate,
-} from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 
 import {
   uploadDocument,
 } from "../services/documentService";
 
 export default function Upload() {
-  const navigate =
-    useNavigate();
+  const navigate = useNavigate();
 
-  const [file, setFile] =
+  const fileInputRef =
+    useRef<HTMLInputElement | null>(null);
+
+  const [selectedFile, setSelectedFile] =
     useState<File | null>(null);
+
+  const [isDragging, setIsDragging] =
+    useState(false);
 
   const [isUploading, setIsUploading] =
     useState(false);
@@ -25,66 +27,72 @@ export default function Upload() {
   const [error, setError] =
     useState("");
 
-  const [success, setSuccess] =
-    useState("");
-
   const handleFileChange = (
     event: ChangeEvent<HTMLInputElement>
   ) => {
-    const selectedFile =
+    const file =
       event.target.files?.[0];
 
-    setError("");
-    setSuccess("");
-
-    if (!selectedFile) {
-      setFile(null);
+    if (!file) {
       return;
     }
 
+    selectFile(file);
+  };
+
+  const selectFile = (file: File) => {
+    setError("");
+
     if (
-      selectedFile.type !==
+      file.type !==
       "application/pdf"
     ) {
+      setSelectedFile(null);
+
       setError(
         "Please select a PDF file."
       );
 
-      setFile(null);
-
-      event.target.value = "";
-
       return;
     }
 
-    if (
-      selectedFile.size >
-      10 * 1024 * 1024
-    ) {
-      setError(
-        "The PDF must be 10 MB or smaller."
-      );
-
-      setFile(null);
-
-      event.target.value = "";
-
-      return;
-    }
-
-    setFile(
-      selectedFile
-    );
+    setSelectedFile(file);
   };
 
-  const handleSubmit = async (
-    event: FormEvent<HTMLFormElement>
+  const handleDrop = (
+    event: DragEvent<HTMLDivElement>
   ) => {
     event.preventDefault();
 
-    if (!file) {
+    setIsDragging(false);
+
+    const file =
+      event.dataTransfer.files?.[0];
+
+    if (file) {
+      selectFile(file);
+    }
+  };
+
+  const handleDragOver = (
+    event: DragEvent<HTMLDivElement>
+  ) => {
+    event.preventDefault();
+    setIsDragging(true);
+  };
+
+  const handleDragLeave = () => {
+    setIsDragging(false);
+  };
+
+  const handleBrowseClick = () => {
+    fileInputRef.current?.click();
+  };
+
+  const handleUpload = async () => {
+    if (!selectedFile) {
       setError(
-        "Please select a PDF file."
+        "Please select a PDF file first."
       );
 
       return;
@@ -93,129 +101,169 @@ export default function Upload() {
     try {
       setIsUploading(true);
       setError("");
-      setSuccess("");
 
-      const document =
-        await uploadDocument(
-          file
-        );
-
-      setSuccess(
-        "Document uploaded successfully."
+      await uploadDocument(
+        selectedFile
       );
 
-      navigate(
-        `/documents/${document.id}`
-      );
-    } catch (error) {
+      navigate("/documents");
+    } catch (err) {
       setError(
-        error instanceof Error
-          ? error.message
-          : "Unable to upload document."
+        err instanceof Error
+          ? err.message
+          : "Unable to upload the document."
       );
     } finally {
       setIsUploading(false);
     }
   };
 
+  const handleRemoveFile = () => {
+    setSelectedFile(null);
+
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
+  };
+
+  const formatFileSize = (
+    bytes: number
+  ) => {
+    if (bytes < 1024) {
+      return `${bytes} B`;
+    }
+
+    if (bytes < 1024 * 1024) {
+      return `${(
+        bytes / 1024
+      ).toFixed(1)} KB`;
+    }
+
+    return `${(
+      bytes /
+      (1024 * 1024)
+    ).toFixed(1)} MB`;
+  };
+
   return (
-    <main className="page">
+    <div className="page">
       <div className="page-header">
         <div>
-          <Link to="/documents">
-            ← Back to documents
-          </Link>
-
-          <h1>
-            Upload document
-          </h1>
+          <h1>Upload document</h1>
 
           <p>
-            Upload a PDF for processing
-            and AI analysis.
+            Add a PDF document to your
+            personal document library.
           </p>
         </div>
       </div>
 
       <div className="upload-card">
-        <form
-          onSubmit={
-            handleSubmit
-          }
-        >
-          <div className="form-group">
-            <label htmlFor="file">
-              PDF document
-            </label>
+        {!selectedFile ? (
+          <div
+            className={`upload-zone ${
+              isDragging
+                ? "dragging"
+                : ""
+            }`}
+            onDrop={handleDrop}
+            onDragOver={handleDragOver}
+            onDragLeave={handleDragLeave}
+          >
+            <div className="upload-icon">
+              ↑
+            </div>
+
+            <h2>
+              Upload your document
+            </h2>
+
+            <p>
+              Drag and drop a PDF here,
+              or choose a file from your
+              computer.
+            </p>
+
+            <button
+              type="button"
+              className="primary-button upload-browse-button"
+              onClick={handleBrowseClick}
+            >
+              Choose PDF
+            </button>
 
             <input
-              id="file"
+              ref={fileInputRef}
               type="file"
-              accept="application/pdf,.pdf"
-              onChange={
-                handleFileChange
-              }
-              disabled={
-                isUploading
-              }
+              accept=".pdf,application/pdf"
+              onChange={handleFileChange}
+              hidden
             />
 
-            <p className="form-help">
-              PDF files only. Maximum
-              size: 10 MB.
-            </p>
+            <small>
+              PDF files only
+            </small>
           </div>
+        ) : (
+          <div className="selected-file-card">
+            <div className="selected-file-icon">
+              PDF
+            </div>
 
-          {file && (
-            <div className="selected-file">
+            <div className="selected-file-info">
               <strong>
-                Selected file:
+                {selectedFile.name}
               </strong>
 
               <span>
-                {file.name}
-              </span>
-
-              <span>
-                {(
-                  file.size /
-                  1024 /
-                  1024
-                ).toFixed(2)}{" "}
-                MB
+                {formatFileSize(
+                  selectedFile.size
+                )}
               </span>
             </div>
-          )}
 
-          {error && (
-            <div
-              className="error-message"
-              role="alert"
+            <button
+              type="button"
+              className="file-remove-button"
+              onClick={handleRemoveFile}
+              disabled={isUploading}
+              aria-label="Remove selected file"
             >
-              {error}
-            </div>
-          )}
+              ×
+            </button>
+          </div>
+        )}
 
-          {success && (
-            <div className="success-message">
-              {success}
-            </div>
-          )}
+        {error && (
+          <div className="error-message upload-error">
+            {error}
+          </div>
+        )}
 
-          <button
-            type="submit"
-            className="primary-button"
-            disabled={
-              !file ||
-              isUploading
-            }
-          >
-            {isUploading
-              ? "Uploading..."
-              : "Upload PDF"}
-          </button>
-        </form>
+        {selectedFile && (
+          <div className="upload-actions">
+            <button
+              type="button"
+              className="secondary-button"
+              onClick={handleRemoveFile}
+              disabled={isUploading}
+            >
+              Choose another
+            </button>
+
+            <button
+              type="button"
+              className="primary-button"
+              onClick={handleUpload}
+              disabled={isUploading}
+            >
+              {isUploading
+                ? "Uploading..."
+                : "Upload document"}
+            </button>
+          </div>
+        )}
       </div>
-    </main>
+    </div>
   );
 }

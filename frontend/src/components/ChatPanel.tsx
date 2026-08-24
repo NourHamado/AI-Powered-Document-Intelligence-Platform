@@ -439,103 +439,36 @@ export default function ChatPanel({
           )}
 
         {!loadingHistory &&
-          messages.map(
-            (message) => (
-              <div
-                key={message.id}
-                className={`chat-message chat-message--${message.role}`}
-              >
-                <div className="chat-message__role">
-                  {message.role ===
-                  "user"
-                    ? "You"
-                    : "AI Assistant"}
-                </div>
-
-                <div className="chat-message__content">
-                  {message.content}
-
-                  {message.streaming && (
-                    <span className="chat-cursor">
-                      ▌
-                    </span>
-                  )}
-                </div>
-
-                {message.createdAt && (
-                  <div className="chat-message__time">
-                    {formatDate(
-                      message.createdAt
-                    )}
-                  </div>
-                )}
-
-                {message.rewrittenQuestion && (
-                  <details className="chat-message__retrieval">
-                    <summary>
-                      Retrieval question
-                    </summary>
-
-                    <p>
-                      {
-                        message.rewrittenQuestion
-                      }
-                    </p>
-                  </details>
-                )}
-
-                {message.sources &&
-                  message.sources.length >
-                    0 && (
-                    <details className="chat-message__sources">
-                      <summary>
-                        View sources
-                      </summary>
-
-                      {message.sources.map(
-                        (
-                          source,
-                          index
-                        ) => (
-                          <div
-                            key={
-                              source.id
-                            }
-                            className="chat-source"
-                          >
-                            <strong>
-                              Source{" "}
-                              {index + 1}
-                            </strong>
-
-                            <p>
-                              {
-                                source.content
-                              }
-                            </p>
-
-                            <small>
-                              Similarity:{" "}
-                              {(
-                                source.similarity *
-                                100
-                              ).toFixed(
-                                1
-                              )}
-                              %
-                            </small>
-                          </div>
-                        )
-                      )}
-                    </details>
-                  )}
+          messages.map((message) => (
+            <div
+              key={message.id}
+              className={`chat-message chat-message--${message.role}`}
+            >
+              <div className="chat-message__role">
+                {message.role === "user"
+                  ? "You"
+                  : "AI Assistant"}
               </div>
-            )
-          )}
 
-        <div
-          ref={messagesEndRef}
-        />
+              <div className="chat-message__content">
+                {message.content}
+
+                {message.streaming && (
+                  <span className="chat-cursor">
+                    ▌
+                  </span>
+                )}
+              </div>
+
+              {message.createdAt && (
+                <div className="chat-message__time">
+                  {formatDate(message.createdAt)}
+                </div>
+              )}
+            </div>
+          ))}
+
+        <div ref={messagesEndRef} />
       </div>
 
       {error && (

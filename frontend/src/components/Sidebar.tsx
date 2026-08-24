@@ -1,12 +1,12 @@
 import { NavLink } from "react-router-dom";
+import { useAuth } from "../hooks/useAuth";
 
-interface SidebarProps {
-  onLogout: () => void;
-}
+export default function Sidebar(){
 
-export default function Sidebar({
-  onLogout,
-}: SidebarProps) {
+  const {
+    logout,
+  } = useAuth();
+  
   return (
     <aside className="sidebar">
       <div className="sidebar-logo">
@@ -65,7 +65,7 @@ export default function Sidebar({
 
         <button
           className="nav-item logout-button"
-          onClick={onLogout}
+          onClick={logout}
         >
           <span>↪</span>
           Log out

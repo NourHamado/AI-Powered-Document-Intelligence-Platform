@@ -104,23 +104,6 @@ export default function Dashboard() {
             documents.
           </p>
         </div>
-
-        <div>
-          <Link
-            to="/upload"
-            className="button button-primary"
-          >
-            Upload a document
-          </Link>
-
-          <button
-            type="button"
-            onClick={handleLogout}
-            className="button"
-          >
-            Log out
-          </button>
-        </div>
       </section>
 
       {error && (

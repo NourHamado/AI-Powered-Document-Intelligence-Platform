@@ -1,26 +1,39 @@
-import { useState } from "react";
-import Button from "../components/Button";
+import {
+  useEffect,
+  useState,
+} from "react";
+
+import { useAuth } from "../hooks/useAuth";
 
 export default function Settings() {
+  const {
+    user,
+    logout,
+  } = useAuth();
+
   const [name, setName] =
-    useState("Demo User");
+    useState("");
 
   const [email, setEmail] =
-    useState("demo@example.com");
+    useState("");
 
-  const [saved, setSaved] =
-    useState(false);
+  useEffect(() => {
+    if (!user) {
+      return;
+    }
 
-  function handleSubmit(
-    event: React.FormEvent<HTMLFormElement>
-  ) {
-    event.preventDefault();
+    setName(user.name || "");
+    setEmail(user.email || "");
+  }, [user]);
 
-    setSaved(true);
-
-    setTimeout(() => {
-      setSaved(false);
-    }, 3000);
+  if (!user) {
+    return (
+      <div className="page">
+        <div className="page-loading">
+          Loading account...
+        </div>
+      </div>
+    );
   }
 
   return (
@@ -30,24 +43,22 @@ export default function Settings() {
           <h1>Settings</h1>
 
           <p>
-            Manage your account preferences.
+            Manage your account
+            information and preferences.
           </p>
         </div>
       </div>
 
-      <section className="settings-card">
+      <section className="settings-card card">
         <div className="card-heading">
           <h2>Profile</h2>
 
           <p>
-            Update your account information.
+            Your account information.
           </p>
         </div>
 
-        <form
-          className="settings-form"
-          onSubmit={handleSubmit}
-        >
+        <div className="settings-form">
           <label>
             Full name
 
@@ -55,8 +66,11 @@ export default function Settings() {
               type="text"
               value={name}
               onChange={(event) =>
-                setName(event.target.value)
+                setName(
+                  event.target.value
+                )
               }
+              placeholder="Your name"
             />
           </label>
 
@@ -66,54 +80,43 @@ export default function Settings() {
             <input
               type="email"
               value={email}
-              onChange={(event) =>
-                setEmail(event.target.value)
-              }
+              disabled
             />
           </label>
 
-          {saved && (
-            <div className="success-message">
-              Settings saved successfully.
-            </div>
-          )}
+          <div className="settings-account-info">
+            <span>
+              Account ID
+            </span>
 
-          <div>
-            <Button type="submit">
-              Save changes
-            </Button>
+            <strong>
+              {user.sub}
+            </strong>
           </div>
-        </form>
+
+          <p className="settings-note">
+            Your email address is associated
+            with your authenticated account.
+          </p>
+        </div>
       </section>
 
-      <section className="settings-card">
+      <section className="settings-card card danger-card">
         <div className="card-heading">
-          <h2>Security</h2>
+          <h2>Account</h2>
 
           <p>
-            Manage your password and security
-            preferences.
+            Sign out of your current account.
           </p>
         </div>
 
-        <Button variant="secondary">
-          Change password
-        </Button>
-      </section>
-
-      <section className="settings-card danger-card">
-        <div className="card-heading">
-          <h2>Danger zone</h2>
-
-          <p>
-            Permanently delete your account and
-            associated documents.
-          </p>
-        </div>
-
-        <Button variant="danger">
-          Delete account
-        </Button>
+        <button
+          type="button"
+          className="danger-button"
+          onClick={logout}
+        >
+          Log out
+        </button>
       </section>
     </div>
   );

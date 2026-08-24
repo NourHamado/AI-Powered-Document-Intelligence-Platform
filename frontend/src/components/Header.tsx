@@ -1,5 +1,3 @@
-import { Link } from "react-router-dom";
-
 interface HeaderProps {
   title: string;
   description?: string;
@@ -18,13 +16,6 @@ export default function Header({
           <p>{description}</p>
         )}
       </div>
-
-      <Link
-        to="/upload"
-        className="button button-primary"
-      >
-        + Upload document
-      </Link>
     </header>
   );
 }
